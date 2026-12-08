@@ -1,0 +1,19 @@
+{
+	"geode": "5.11.2",
+	"gd": {
+		"android": "2.2081"
+	},
+	"id": "xboxgamebar8157.android_shader_FPS_boost",
+	"name": "Android Shader FPS boost",
+	"version": "v1.0.0",
+	"developer": "XboxGameBar8157",
+	"description": "More FPS!",
+	"tags": [
+		"universal"
+	],
+		}
+	},
+	"links": {
+		"source": "https://github.com/xboxgamebar8157-art/Android-Shader-FPS-boost"
+	}
+}
