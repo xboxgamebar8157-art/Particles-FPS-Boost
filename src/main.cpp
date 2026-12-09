@@ -4,18 +4,42 @@
 using namespace geode::prelude;
 
 class $modify(ShaderLayer) {
-    void prePixelateShader() {
-        ShaderLayer::prePixelateShader();
+    void visit() {
+        if (m_renderTexture) {
+            auto* director = CCDirector::get();
+            float saved = director->m_fContentScaleFactor;
+            director->m_fContentScaleFactor = m_renderTexture->getSprite()->getTexture()->getContentSizeInPixels().height / director->getWinSize().height;
+            ShaderLayer::visit();
+            director->m_fContentScaleFactor = saved;
+        } else {
+            ShaderLayer::visit();
+        }
+    }
 
-        if (m_renderTexture && m_shader && !m_state.m_pixelatePixelating) {
+    void setupShader(bool shouldReset) {
+        ShaderLayer::setupShader(shouldReset);
+
+        if (m_renderTexture && m_sprite) {
             float scale = 0.5f;
-            m_state.m_textureScaleX = scale;
-            m_state.m_textureScaleY = scale;
-            m_renderTexture->updateInternalScale(scale, scale);
+            auto size = m_renderTexture->getSprite()->getTexture()->getContentSizeInPixels();
 
-            m_shader->use();
-            m_shader->setUniformLocationWith2f(m_textureScaleUniform, scale, scale);
-            m_shader->setUniformLocationWith2f(m_textureScaleInvUniform, 1.f / scale, 1.f / scale);
+            int newW = std::max(1, (int)(size.width * scale));
+            int newH = std::max(1, (int)(size.height * scale));
+
+            m_renderTexture->release();
+
+            auto* director = CCDirector::get();
+            float savedScale = director->m_fContentScaleFactor;
+            director->m_fContentScaleFactor = 1.f;
+
+            m_renderTexture = CCRenderTexture::create(newW, newH, kCCTexture2DPixelFormat_RGBA8888);
+
+            director->m_fContentScaleFactor = savedScale;
+            m_renderTexture->retain();
+
+            m_sprite->setTexture(m_renderTexture->getSprite()->getTexture());
+            m_sprite->setTextureRect(CCRect(-1.f * scale, -1.f * scale, (m_targetTextureSize.width + 2.f) * scale, (m_targetTextureSize.height + 2.f) * scale));
+            m_sprite->setScale(1.f / scale);
         }
     }
 };
