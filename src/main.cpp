@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/ShaderLayer.hpp>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 
 using namespace geode::prelude;
 
@@ -37,9 +38,19 @@ class $modify(ShaderLayer) {
             director->m_fContentScaleFactor = savedScale;
             m_renderTexture->retain();
 
+            m_targetTextureSize = m_targetTextureSize * scale;
+            m_textureContentSize = m_textureContentSize * scale;
+
             m_sprite->setTexture(m_renderTexture->getSprite()->getTexture());
-            m_sprite->setTextureRect(CCRect(-1.f * scale, -1.f * scale, (m_targetTextureSize.width + 2.f) * scale, (m_targetTextureSize.height + 2.f) * scale));
+            m_sprite->setTextureRect(CCRect(-1.f, -1.f, m_targetTextureSize.width + 2.f, m_targetTextureSize.height + 2.f));
             m_sprite->setScale(1.f / scale);
         }
+    }
+};
+
+class $modify(CCParticleSystemQuad) {
+    bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
+        unsigned int reduced = std::max(1u, numberOfParticles / 5);
+        return CCParticleSystemQuad::initWithTotalParticles(reduced, v);
     }
 };
