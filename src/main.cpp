@@ -1,6 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystemQuad.hpp>
-#include <Geode/modify/ShaderLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -11,7 +11,11 @@ class $modify(CCParticleSystemQuad) {
     }
 };
 
-class $modify(ShaderLayer) {
-    void preRadialBlurShader() {}
-    void preMotionBlurShader() {}
+class $modify(GJBaseGameLayer) {
+    void addObject(GameObject* obj) {
+        if (obj && obj->m_isDecoration && (obj->m_objectID % 2 == 0)) {
+            obj->setVisible(false);
+        }
+        GJBaseGameLayer::addObject(obj);
+    }
 };
