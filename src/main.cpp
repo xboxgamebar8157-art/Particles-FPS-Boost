@@ -12,10 +12,10 @@ class $modify(CCParticleSystemQuad) {
 };
 
 class $modify(GJBaseGameLayer) {
-    void addObject(GameObject* obj) {
+    void addToSection(GameObject* obj) {
+        GJBaseGameLayer::addToSection(obj);
         if (obj && obj->m_isDecoration && (obj->m_objectID % 2 == 0)) {
             obj->setVisible(false);
         }
-        GJBaseGameLayer::addObject(obj);
     }
 };
