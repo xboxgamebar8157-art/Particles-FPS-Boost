@@ -12,13 +12,6 @@ class $modify(CCParticleSystemQuad) {
 };
 
 class $modify(ShaderLayer) {
-    void preRadialBlurShader() {
-        m_state.m_radialBlurValue = 0.f;
-        ShaderLayer::preRadialBlurShader();
-    }
-
-    void preMotionBlurShader() {
-        m_state.m_motionBlurValue = 0.f;
-        ShaderLayer::preMotionBlurShader();
-    }
+    void preRadialBlurShader() {}
+    void preMotionBlurShader() {}
 };
