@@ -7,11 +7,26 @@
 	"name": "Android Shader FPS boost",
 	"version": "v1.0.0",
 	"developer": "XboxGameBar8157",
-	"description": "More FPS!",
+	"description": "Reduces particle count to boost FPS on Android!",
 	"tags": [
-		"universal"
+		"universal",
+		"performance"
 	],
 	"links": {
-		"source": "https://github.com/xboxgamebar8157-art/Android-Shader-FPS-boost"
+		"source": "https://github.com"
+	},
+	"settings": {
+		"particle-percentage": {
+			"name": "Particle Amount (%)",
+			"description": "Percentage of particles to render (lower = higher FPS).",
+			"type": "int",
+			"default": 20,
+			"min": 5,
+			"max": 100,
+			"control": {
+				"slider": true,
+				"slider-step": 5
+			}
+		}
 	}
 }
