@@ -3,11 +3,11 @@
 	"gd": {
 		"android": "2.2081"
 	},
-	"id": "xboxgamebar8157.android_shader_fps_boost",
-	"name": "Android Shader FPS boost",
+	"id": "xboxgamebar8157.android_particle_fps_boost",
+	"name": "Android Particle FPS Boost",
 	"version": "v1.0.0",
 	"developer": "XboxGameBar8157",
-	"description": "Reduces particle count to boost FPS on Android!",
+	"description": "Scale down particle counts (5% - 100%) to boost FPS on Android!",
 	"tags": [
 		"universal",
 		"performance"
