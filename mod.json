@@ -4,11 +4,11 @@
 		"win": "2.2081",
 		"android": "2.2081"
 	},
-	"id": "xboxgamebar8157.android_particle_fps_boost",
+	"id": "xboxgamebar8157.particle_fps_boost",
 	"name": "Particle FPS Boost",
 	"version": "v1.0.0",
 	"developer": "XboxGameBar8157",
-	"description": "Scale down particle counts (5% - 100%) to boost FPS on Android!",
+	"description": "Scale down particle counts (5% - 100%) to boost FPS on Android and Windows!",
 	"tags": [
 		"universal",
 		"performance"
