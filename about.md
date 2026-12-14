@@ -1,6 +1,6 @@
-# Android Particle FPS Boost
+# Particle FPS Boost
 
-A lightweight **Geode** mod for **Geometry Dash (Android 2.2081)** that lets you dynamically scale down particle counts to reduce CPU lag spikes and boost FPS in effect-heavy and Mythic levels.
+A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamically scale down particle counts to reduce particle!
 
 ## Features
 * **Customizable Particle Scaling:** Adjust the total particle count from `5%` to `100%` (default `20%`) directly from the in-game mod settings slider without restarting the game.
