@@ -50,4 +50,14 @@ class $modify(CCParticleSystem) {
 
         return true;
     }
+
+    void update(float dt) {
+        if (g_disableParticles) {
+            if (this->isVisible()) {
+                this->setVisible(false);
+            }
+            return;
+        }
+        CCParticleSystem::update(dt);
+    }
 };
