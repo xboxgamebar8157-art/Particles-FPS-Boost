@@ -59,11 +59,9 @@ class $modify(CCParticleSystem) {
         CCParticleSystem::setVisible(visible);
     }
 
-    void setStartSize(float size) {
-        CCParticleSystem::setStartSize(size * g_particleSizeScale);
-    }
-
-    void setEndSize(float size) {
-        CCParticleSystem::setEndSize(size * g_particleSizeScale);
+    void initParticle(tCCParticle* particle) {
+        CCParticleSystem::initParticle(particle);
+        particle->size *= g_particleSizeScale;
+        particle->deltaSize *= g_particleSizeScale;
     }
 };
