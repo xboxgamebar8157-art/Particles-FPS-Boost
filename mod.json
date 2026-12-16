@@ -6,17 +6,23 @@
 	},
 	"id": "xboxgamebar8157.particle_fps_boost",
 	"name": "Particle FPS Boost",
-	"version": "v1.0.0",
+	"version": "v1.0.1",
 	"developer": "XboxGameBar8157",
-	"description": "Scale down particle counts (5% - 100%) to boost FPS on Android and Windows!",
+	"description": "Customize particle amount, size, or disable particles completely to boost FPS!",
 	"tags": [
 		"universal",
 		"performance"
 	],
 	"links": {
-		"source": "https://github.com/xboxgamebar8157-art/Particles-FPS-Boost"
+		"source": "https://github.com"
 	},
 	"settings": {
+		"disable-particles": {
+			"name": "Disable Particles",
+			"description": "Completely hide all particles for maximum FPS.",
+			"type": "bool",
+			"default": false
+		},
 		"particle-percentage": {
 			"name": "Particle Amount (%)",
 			"description": "Percentage of particles to render (lower = higher FPS).",
@@ -27,6 +33,18 @@
 			"control": {
 				"slider": true,
 				"slider-step": 1
+			}
+		},
+		"particle-size": {
+			"name": "Particle Size (%)",
+			"description": "Scale the size of each particle (100% = default).",
+			"type": "int",
+			"default": 100,
+			"min": 10,
+			"max": 300,
+			"control": {
+				"slider": true,
+				"slider-step": 5
 			}
 		}
 	}
