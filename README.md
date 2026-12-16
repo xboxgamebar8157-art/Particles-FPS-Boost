@@ -3,10 +3,11 @@
 A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamically scale down particle counts to reduce particle!
 
 ## Features
-* **Customizable Particle Scaling:** Adjust the total particle count from `5%` to `100%` (default `20%`) directly from the in-game mod settings slider without restarting the game.
-* **Global Particle Optimization:** Hooks into `CCParticleSystem` to reduce both standard particles (orbs, portals, player trails) and custom 2.2 particle triggers.
-* **Preserves Gameplay & Visuals:** Keeps all shaders, lighting, and level geometry 100% intact with zero screen distortion.
-* **Lightweight & Stable:** Minimalist implementation with virtually no memory overhead.
+* **Customizable Particle Amount (`5% - 100%`):** Scale down particle emitter counts (default `20%`) directly from the in-game settings slider without restarting the game.
+* **Particle Size Scaling (`10% - 300%`):** Adjust the visual size of particles (default `100%`) so effects still look rich and visible even at lower particle counts.
+* **Complete Particle Toggle:** Includes a **Disable Particles** option to completely hide all particles for maximum FPS in extreme Mythic levels.
+* **Zero-Overhead Performance:** Uses cached setting listeners (`listenForSettingChanges`) to ensure zero lookup lag during gameplay.
+* **Safe & Compatible:** Preserves all shaders, lighting, and level geometry with zero screen distortion.
 
 ## Installation
 1. Download the `.geode` file from **Releases** or the **GitHub Actions** build artifacts.
