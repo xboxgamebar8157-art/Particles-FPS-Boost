@@ -37,31 +37,17 @@ class $modify(CCParticleSystem) {
         }
 
         unsigned int reduced = std::max(1u, (numberOfParticles * static_cast<unsigned int>(g_particlePercentage)) / 100u);
-        return CCParticleSystem::initWithTotalParticles(reduced, v);
-    }
-
-    void setTotalParticles(unsigned int tp) {
-        if (g_disableParticles) {
-            CCParticleSystem::setTotalParticles(1);
-            this->setVisible(false);
-            return;
+        if (!CCParticleSystem::initWithTotalParticles(reduced, v)) {
+            return false;
         }
 
-        unsigned int reduced = std::max(1u, (tp * static_cast<unsigned int>(g_particlePercentage)) / 100u);
-        CCParticleSystem::setTotalParticles(reduced);
-    }
-
-    void setVisible(bool visible) {
-        if (g_disableParticles) {
-            CCParticleSystem::setVisible(false);
-            return;
+        if (g_particleSizeScale != 1.0f) {
+            this->m_fStartSize *= g_particleSizeScale;
+            this->m_fStartSizeVar *= g_particleSizeScale;
+            this->m_fEndSize *= g_particleSizeScale;
+            this->m_fEndSizeVar *= g_particleSizeScale;
         }
-        CCParticleSystem::setVisible(visible);
-    }
 
-    void initParticle(tCCParticle* particle) {
-        CCParticleSystem::initParticle(particle);
-        particle->size *= g_particleSizeScale;
-        particle->deltaSize *= g_particleSizeScale;
+        return true;
     }
 };
