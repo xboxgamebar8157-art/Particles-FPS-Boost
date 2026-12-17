@@ -27,6 +27,10 @@ $execute {
 }
 
 class $modify(CCParticleSystem) {
+    struct Fields {
+        float m_appliedScale = 1.0f;
+    };
+
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
         if (g_disableParticles) {
             if (!CCParticleSystem::initWithTotalParticles(1, v)) {
@@ -37,18 +41,7 @@ class $modify(CCParticleSystem) {
         }
 
         unsigned int reduced = std::max(1u, (numberOfParticles * static_cast<unsigned int>(g_particlePercentage)) / 100u);
-        if (!CCParticleSystem::initWithTotalParticles(reduced, v)) {
-            return false;
-        }
-
-        if (g_particleSizeScale != 1.0f) {
-            this->m_fStartSize *= g_particleSizeScale;
-            this->m_fStartSizeVar *= g_particleSizeScale;
-            this->m_fEndSize *= g_particleSizeScale;
-            this->m_fEndSizeVar *= g_particleSizeScale;
-        }
-
-        return true;
+        return CCParticleSystem::initWithTotalParticles(reduced, v);
     }
 
     void update(float dt) {
@@ -58,6 +51,19 @@ class $modify(CCParticleSystem) {
             }
             return;
         }
+
+        auto fields = m_fields.self();
+        if (fields->m_appliedScale != g_particleSizeScale) {
+            float ratio = g_particleSizeScale / fields->m_appliedScale;
+            this->m_fStartSize *= ratio;
+            this->m_fStartSizeVar *= ratio;
+            if (this->m_fEndSize != -1.0f) {
+                this->m_fEndSize *= ratio;
+                this->m_fEndSizeVar *= ratio;
+            }
+            fields->m_appliedScale = g_particleSizeScale;
+        }
+
         CCParticleSystem::update(dt);
     }
 };
