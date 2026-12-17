@@ -3,65 +3,80 @@
 
 using namespace geode::prelude;
 
-static bool g_disableParticles = false;
-static int g_particlePercentage = 20;
-static float g_particleSizeScale = 1.0f;
+namespace ParticleBoost {
+    bool disableParticles = false;
+    int particlePercentage = 20;
+    float particleSizeScale = 1.0f;
+
+    void syncSettings() {
+        auto* mod = Mod::get();
+        disableParticles = mod->getSettingValue<bool>("disable-particles");
+        particlePercentage = static_cast<int>(mod->getSettingValue<int64_t>("particle-percentage"));
+        particleSizeScale = std::max(0.05f, mod->getSettingValue<int64_t>("particle-size") / 100.f);
+    }
+}
 
 $execute {
-    auto* mod = Mod::get();
-    g_disableParticles = mod->getSettingValue<bool>("disable-particles");
-    g_particlePercentage = mod->getSettingValue<int64_t>("particle-percentage");
-    g_particleSizeScale = mod->getSettingValue<int64_t>("particle-size") / 100.f;
+    ParticleBoost::syncSettings();
 
     listenForSettingChanges<bool>("disable-particles", [](bool value) {
-        g_disableParticles = value;
+        ParticleBoost::disableParticles = value;
     });
 
     listenForSettingChanges<int64_t>("particle-percentage", [](int64_t value) {
-        g_particlePercentage = static_cast<int>(value);
+        ParticleBoost::particlePercentage = static_cast<int>(value);
     });
 
     listenForSettingChanges<int64_t>("particle-size", [](int64_t value) {
-        g_particleSizeScale = value / 100.f;
+        ParticleBoost::particleSizeScale = std::max(0.05f, value / 100.f);
     });
 }
 
-class $modify(CCParticleSystem) {
+class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
         float m_appliedScale = 1.0f;
+        bool m_hiddenByMod = false;
     };
 
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
-        if (g_disableParticles) {
-            if (!CCParticleSystem::initWithTotalParticles(1, v)) {
-                return false;
-            }
-            this->setVisible(false);
-            return true;
+        unsigned int reduced = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
+        if (!CCParticleSystem::initWithTotalParticles(reduced, v)) {
+            return false;
         }
 
-        unsigned int reduced = std::max(1u, (numberOfParticles * static_cast<unsigned int>(g_particlePercentage)) / 100u);
-        return CCParticleSystem::initWithTotalParticles(reduced, v);
+        if (ParticleBoost::disableParticles) {
+            this->setVisible(false);
+            m_fields->m_hiddenByMod = true;
+        }
+
+        return true;
     }
 
     void update(float dt) {
-        if (g_disableParticles) {
+        auto fields = m_fields.self();
+
+        // Xử lý bật/tắt mượt mà ngay giữa màn chơi mà không làm hiện nhầm hạt vốn bị game ẩn
+        if (ParticleBoost::disableParticles) {
             if (this->isVisible()) {
                 this->setVisible(false);
+                fields->m_hiddenByMod = true;
             }
             return;
+        } else if (fields->m_hiddenByMod) {
+            this->setVisible(true);
+            fields->m_hiddenByMod = false;
         }
 
-        auto fields = m_fields.self();
-        if (fields->m_appliedScale != g_particleSizeScale) {
-            float ratio = g_particleSizeScale / fields->m_appliedScale;
+        float targetScale = ParticleBoost::particleSizeScale;
+        if (fields->m_appliedScale != targetScale && fields->m_appliedScale > 0.001f) {
+            float ratio = targetScale / fields->m_appliedScale;
             this->m_fStartSize *= ratio;
             this->m_fStartSizeVar *= ratio;
             if (this->m_fEndSize != -1.0f) {
                 this->m_fEndSize *= ratio;
                 this->m_fEndSizeVar *= ratio;
             }
-            fields->m_appliedScale = g_particleSizeScale;
+            fields->m_appliedScale = targetScale;
         }
 
         CCParticleSystem::update(dt);
