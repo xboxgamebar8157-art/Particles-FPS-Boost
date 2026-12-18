@@ -55,7 +55,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     void update(float dt) {
         auto fields = m_fields.self();
 
-        // Xử lý bật/tắt mượt mà ngay giữa màn chơi mà không làm hiện nhầm hạt vốn bị game ẩn
         if (ParticleBoost::disableParticles) {
             if (this->isVisible()) {
                 this->setVisible(false);
