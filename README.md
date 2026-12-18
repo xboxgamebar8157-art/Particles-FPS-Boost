@@ -4,7 +4,7 @@ A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamical
 
 ## Features
 * **Customizable Particle Amount (`5% - 100%`):** Scale down particle emitter counts (default `20%`) directly from the in-game settings slider without restarting the game.
-* **Particle Size Scaling (`10% - 300%`):** Adjust the visual size of particles (default `100%`) so effects still look rich and visible even at lower particle counts.
+* **Particle Size Scaling (`10% - 150%`):** Adjust the visual size of particles (default `100%`) so effects still look rich and visible even at lower particle counts.
 * **Complete Particle Toggle:** Includes a **Disable Particles** option to completely hide all particles for maximum FPS in extreme Mythic levels.
 * **Zero-Overhead Performance:** Uses cached setting listeners (`listenForSettingChanges`) to ensure zero lookup lag during gameplay.
 * **Safe & Compatible:** Preserves all shaders, lighting, and level geometry with zero screen distortion.
