@@ -37,22 +37,6 @@ namespace ParticleBoost {
         }
         return false;
     }
-
-    void lockPauseSettingInPopup(CCNode* popup) {
-        if (!popup) return;
-        if (auto* settingNode = popup->getChildByIDRecursive("pause-button")) {
-            for (auto* child : CCArrayExt<CCNode*>(settingNode->getChildren())) {
-                if (auto* ccMenu = typeinfo_cast<CCMenu*>(child)) {
-                    for (auto* item : CCArrayExt<CCMenuItem*>(ccMenu->getChildren())) {
-                        item->setEnabled(false);
-                        if (auto* rgba = typeinfo_cast<CCRGBAProtocol*>(item)) {
-                            rgba->setOpacity(100);
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 $execute {
@@ -143,29 +127,31 @@ class $modify(MyMoreOptionsLayer, MoreOptionsLayer) {
 
         if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return true;
 
-        auto spr = ButtonSprite::create("Particle setting mod", "goldFont.fnt", "GJ_button_01.png", 0.7f);
-        spr->setScale(0.65f);
+        if (!this->m_pages || this->m_pages->count() == 0) return true;
+        int lastPageIdx = this->m_pages->count() - 1;
+        auto* lastPage = typeinfo_cast<CCLayer*>(this->m_pages->objectAtIndex(lastPageIdx));
+        if (!lastPage) return true;
 
-        auto btn = CCMenuItemSpriteExtra::create(
-            spr,
-            this,
-            menu_selector(MyMoreOptionsLayer::onParticleSettings)
-        );
+        auto winSize = CCDirector::get()->getWinSize();
 
-        int lastPage = this->m_pages->count() - 1;
-        this->addToggle("Particle setting mod", "particle-btn-dummy", "Open mod settings.");
-        if (auto* page = typeinfo_cast<CCLayer*>(this->m_pages->objectAtIndex(lastPage))) {
-            if (auto* menu = page->getChildByType<CCMenu>(0)) {
-                btn->setPosition({0.f, -85.f});
-                menu->addChild(btn);
-            }
-        }
+        auto titleLabel = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
+        titleLabel->setScale(0.6f);
+        titleLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f - 55.f});
+        lastPage->addChild(titleLabel, 10);
+
+        auto lockedSpr = ButtonSprite::create("setting in pause button", "bigFont.fnt", "GJ_button_04.png", 0.6f);
+        lockedSpr->setScale(0.55f);
+        lockedSpr->setOpacity(120); 
+
+        auto lockedBtn = CCMenuItemSpriteExtra::create(lockedSpr, this, nullptr);
+        lockedBtn->setEnabled(false); 
+
+        auto menu = CCMenu::create();
+        menu->setID("particle-locked-menu"_spr);
+        menu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 85.f});
+        menu->addChild(lockedBtn);
+        lastPage->addChild(menu, 10);
 
         return true;
-    }
-
-    void onParticleSettings(CCObject*) {
-        auto popup = openSettingsPopup(Mod::get(), false);
-        ParticleBoost::lockPauseSettingInPopup(popup);
     }
 };
