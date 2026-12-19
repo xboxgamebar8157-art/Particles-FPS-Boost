@@ -1,7 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
-#include <Geode/modify/MoreOptionsLayer.hpp>
+#include <Geode/modify/PauseSettingsLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -30,9 +30,7 @@ namespace ParticleBoost {
     bool isPlayerParticle(CCNode* node) {
         CCNode* parent = node->getParent();
         while (parent) {
-            if (typeinfo_cast<PlayerObject*>(parent)) {
-                return true;
-            }
+            if (typeinfo_cast<PlayerObject*>(parent)) return true;
             parent = parent->getParent();
         }
         return false;
@@ -121,50 +119,38 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     }
 };
 
-class $modify(MyMoreOptionsLayer, MoreOptionsLayer) {
-    struct Fields {
-        CCNode* m_customContainer = nullptr;
-        int m_lastPage = 0;
-    };
+class $modify(MyPauseSettingsLayer, PauseSettingsLayer) {
+    bool init() {
+        if (!PauseSettingsLayer::init()) return false;
+        if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return true;
 
-    void goToPage(int page) {
-        MoreOptionsLayer::goToPage(page);
+        auto winSize = CCDirector::get()->getWinSize();
+        auto arrowSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+        arrowSpr->setFlipX(true);
+        arrowSpr->setScale(0.75f);
 
-        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return;
+        auto btn = CCMenuItemSpriteExtra::create(arrowSpr, this, menu_selector(MyPauseSettingsLayer::onOpenModSettings));
+        auto menu = CCMenu::create();
+        menu->setPosition({winSize.width / 2.f + 215.f, winSize.height / 2.f});
+        menu->addChild(btn);
+        this->m_mainLayer->addChild(menu, 15);
 
-        auto fields = m_fields.self();
-        if (page > fields->m_lastPage) {
-            fields->m_lastPage = page;
-        }
+        return true;
+    }
 
-        if (!fields->m_customContainer && this->m_mainLayer) {
-            auto winSize = CCDirector::get()->getWinSize();
-            auto container = CCNode::create();
-            container->setID("particle-settings-container"_spr);
+    void onOpenModSettings(CCObject*) {
+        auto popup = openSettingsPopup(Mod::get(), false);
+        if (!popup) return;
 
-            auto titleLabel = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
-            titleLabel->setScale(0.6f);
-            titleLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f - 55.f});
-            container->addChild(titleLabel);
-
-            auto lockedSpr = ButtonSprite::create("setting in pause button", "bigFont.fnt", "GJ_button_04.png", 0.6f);
-            lockedSpr->setScale(0.55f);
-            lockedSpr->setOpacity(120);
-
-            auto lockedBtn = CCMenuItemSpriteExtra::create(lockedSpr, this, nullptr);
-            lockedBtn->setEnabled(false);
-
-            auto menu = CCMenu::create();
-            menu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 85.f});
-            menu->addChild(lockedBtn);
-            container->addChild(menu);
-
-            this->m_mainLayer->addChild(container, 10);
-            fields->m_customContainer = container;
-        }
-
-        if (fields->m_customContainer) {
-            fields->m_customContainer->setVisible(page > 0 && page == fields->m_lastPage);
+        if (auto* settingNode = popup->getChildByIDRecursive("pause-button")) {
+            for (auto* child : CCArrayExt<CCNode*>(settingNode->getChildren())) {
+                if (auto* ccMenu = typeinfo_cast<CCMenu*>(child)) {
+                    for (auto* item : CCArrayExt<CCMenuItem*>(ccMenu->getChildren())) {
+                        item->setEnabled(false);
+                        if (auto* rgba = typeinfo_cast<CCRGBAProtocol*>(item)) rgba->setOpacity(100);
+                    }
+                }
+            }
         }
     }
 };
