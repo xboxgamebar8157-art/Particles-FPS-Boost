@@ -120,7 +120,7 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 };
 
 class $modify(MyLevelOptionsLayer, LevelOptionsLayer) {
-    bool init(GJGameLevel* object) {
+    bool init(LevelSettingsObject* object) {
         if (!LevelOptionsLayer::init(object)) return false;
         if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return true;
 
