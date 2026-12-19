@@ -119,9 +119,9 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     }
 };
 
-class $modify(MyPauseSettingsLayer, PauseSettingsLayer) {
+class $modify(MyLevelOptionsLayer, LevelOptionsLayer) {
     bool init() {
-        if (!PauseSettingsLayer::init()) return false;
+        if (!LevelOptionsLayer::init()) return false;
         if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return true;
 
         auto winSize = CCDirector::get()->getWinSize();
@@ -129,7 +129,7 @@ class $modify(MyPauseSettingsLayer, PauseSettingsLayer) {
         arrowSpr->setFlipX(true);
         arrowSpr->setScale(0.75f);
 
-        auto btn = CCMenuItemSpriteExtra::create(arrowSpr, this, menu_selector(MyPauseSettingsLayer::onOpenModSettings));
+        auto btn = CCMenuItemSpriteExtra::create(arrowSpr, this, menu_selector(MyLevelOptionsLayer::onOpenModSettings));
         auto menu = CCMenu::create();
         menu->setPosition({winSize.width / 2.f + 215.f, winSize.height / 2.f});
         menu->addChild(btn);
