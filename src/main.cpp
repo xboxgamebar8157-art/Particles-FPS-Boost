@@ -122,36 +122,49 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 };
 
 class $modify(MyMoreOptionsLayer, MoreOptionsLayer) {
-    bool init() {
-        if (!MoreOptionsLayer::init()) return false;
+    struct Fields {
+        CCNode* m_customContainer = nullptr;
+        int m_lastPage = 0;
+    };
 
-        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return true;
+    void goToPage(int page) {
+        MoreOptionsLayer::goToPage(page);
 
-        if (!this->m_pages || this->m_pages->count() == 0) return true;
-        int lastPageIdx = this->m_pages->count() - 1;
-        auto* lastPage = typeinfo_cast<CCLayer*>(this->m_pages->objectAtIndex(lastPageIdx));
-        if (!lastPage) return true;
+        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return;
 
-        auto winSize = CCDirector::get()->getWinSize();
+        auto fields = m_fields.self();
+        if (page > fields->m_lastPage) {
+            fields->m_lastPage = page;
+        }
 
-        auto titleLabel = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
-        titleLabel->setScale(0.6f);
-        titleLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f - 55.f});
-        lastPage->addChild(titleLabel, 10);
+        if (!fields->m_customContainer && this->m_mainLayer) {
+            auto winSize = CCDirector::get()->getWinSize();
+            auto container = CCNode::create();
+            container->setID("particle-settings-container"_spr);
 
-        auto lockedSpr = ButtonSprite::create("setting in pause button", "bigFont.fnt", "GJ_button_04.png", 0.6f);
-        lockedSpr->setScale(0.55f);
-        lockedSpr->setOpacity(120); 
+            auto titleLabel = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
+            titleLabel->setScale(0.6f);
+            titleLabel->setPosition({winSize.width / 2.f, winSize.height / 2.f - 55.f});
+            container->addChild(titleLabel);
 
-        auto lockedBtn = CCMenuItemSpriteExtra::create(lockedSpr, this, nullptr);
-        lockedBtn->setEnabled(false); 
+            auto lockedSpr = ButtonSprite::create("setting in pause button", "bigFont.fnt", "GJ_button_04.png", 0.6f);
+            lockedSpr->setScale(0.55f);
+            lockedSpr->setOpacity(120);
 
-        auto menu = CCMenu::create();
-        menu->setID("particle-locked-menu"_spr);
-        menu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 85.f});
-        menu->addChild(lockedBtn);
-        lastPage->addChild(menu, 10);
+            auto lockedBtn = CCMenuItemSpriteExtra::create(lockedSpr, this, nullptr);
+            lockedBtn->setEnabled(false);
 
-        return true;
+            auto menu = CCMenu::create();
+            menu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 85.f});
+            menu->addChild(lockedBtn);
+            container->addChild(menu);
+
+            this->m_mainLayer->addChild(container, 10);
+            fields->m_customContainer = container;
+        }
+
+        if (fields->m_customContainer) {
+            fields->m_customContainer->setVisible(page > 0 && page == fields->m_lastPage);
+        }
     }
 };
