@@ -122,18 +122,19 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 class $modify(MyGameOptionsLayer, GameOptionsLayer) {
     void setupOptions() {
         GameOptionsLayer::setupOptions();
-        if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return;
+        if (!ParticleBoost::showPauseButton || !this->m_buttonMenu) return;
 
-        auto winSize = CCDirector::get()->getWinSize();
         auto arrowSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         arrowSpr->setFlipX(true);
         arrowSpr->setScale(0.75f);
 
-        auto btn = CCMenuItemSpriteExtra::create(arrowSpr, this, menu_selector(MyGameOptionsLayer::onOpenModSettings));
-        auto menu = CCMenu::create();
-        menu->setPosition({winSize.width / 2.f + 215.f, winSize.height / 2.f});
-        menu->addChild(btn);
-        this->m_mainLayer->addChild(menu, 15);
+        auto btn = CCMenuItemSpriteExtra::create(
+            arrowSpr,
+            this,
+            menu_selector(MyGameOptionsLayer::onOpenModSettings)
+        );
+        btn->setPosition({215.f, 0.f});
+        this->m_buttonMenu->addChild(btn);
     }
 
     void onOpenModSettings(CCObject*) {
@@ -152,3 +153,4 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
         }
     }
 };
+
