@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/ui/GeodeUI.hpp>
+#include <Geode/ui/TextInput.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/GameOptionsLayer.hpp>
 
@@ -118,39 +118,157 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         CCParticleSystem::update(dt);
     }
 };
-
 class $modify(MyGameOptionsLayer, GameOptionsLayer) {
+    struct Fields {
+        std::vector<CCNode*> m_p1LayerNodes;
+        std::vector<CCNode*> m_p1MenuItems;
+        std::vector<CCNode*> m_p2LayerNodes;
+        std::vector<CCNode*> m_p2MenuItems;
+
+        CCMenuItemSpriteExtra* m_leftBtn = nullptr;
+        CCMenuItemSpriteExtra* m_rightBtn = nullptr;
+    };
+
     void setupOptions() {
         GameOptionsLayer::setupOptions();
-        if (!ParticleBoost::showPauseButton || !this->m_buttonMenu) return;
+        if (!ParticleBoost::showPauseButton || !this->m_mainLayer || !this->m_buttonMenu) return;
 
-        auto arrowSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        arrowSpr->setFlipX(true);
-        arrowSpr->setScale(0.75f);
+        auto fields = m_fields.self();
+        auto winSize = CCDirector::get()->getWinSize();
 
-        auto btn = CCMenuItemSpriteExtra::create(
-            arrowSpr,
-            this,
-            menu_selector(MyGameOptionsLayer::onOpenModSettings)
-        );
-        btn->setPosition({215.f, 0.f});
-        this->m_buttonMenu->addChild(btn);
+        for (auto* child : CCArrayExt<CCNode*>(this->m_mainLayer->getChildren())) {
+            if (child == this->m_buttonMenu || typeinfo_cast<CCScale9Sprite*>(child)) continue;
+            fields->m_p1LayerNodes.push_back(child);
+        }
+        for (auto* item : CCArrayExt<CCNode*>(this->m_buttonMenu->getChildren())) {
+            if (item->getPositionX() < -150.f && item->getPositionY() > 80.f) continue;
+            fields->m_p1MenuItems.push_back(item);
+        }
+
+        auto title = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
+        title->setScale(0.75f);
+        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 102.f});
+        title->setVisible(false);
+        this->m_mainLayer->addChild(title, 10);
+        fields->m_p2LayerNodes.push_back(title);
+
+        auto addToggle = [&](const char* name, bool initial, CCPoint menuPos, SEL_MenuHandler callback, bool locked = false) {
+            auto offSpr = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
+            auto onSpr = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
+            offSpr->setScale(0.68f);
+            onSpr->setScale(0.68f);
+
+            auto toggle = CCMenuItemToggler::create(offSpr, onSpr, this, callback);
+            toggle->toggle(initial);
+            toggle->setPosition(menuPos);
+            toggle->setVisible(false);
+            this->m_buttonMenu->addChild(toggle);
+            fields->m_p2MenuItems.push_back(toggle);
+
+            auto label = CCLabelBMFont::create(name, "bigFont.fnt");
+            label->setScale(0.38f);
+            label->setAnchorPoint({0.f, 0.5f});
+            label->setPosition({winSize.width / 2.f + menuPos.x + 20.f, winSize.height / 2.f + menuPos.y});
+            label->setVisible(false);
+            this->m_mainLayer->addChild(label, 10);
+            fields->m_p2LayerNodes.push_back(label);
+
+            if (locked) {
+                toggle->setEnabled(false);
+                offSpr->setOpacity(100);
+                onSpr->setOpacity(100);
+                label->setOpacity(110);
+            }
+        };
+
+        auto addNumberInput = [&](const char* name, int currentVal, int minVal, int maxVal, CCPoint layerPos, const char* settingKey) {
+            auto label = CCLabelBMFont::create(name, "bigFont.fnt");
+            label->setScale(0.38f);
+            label->setAnchorPoint({0.f, 0.5f});
+            label->setPosition({layerPos.x - 105.f, layerPos.y});
+            label->setVisible(false);
+            this->m_mainLayer->addChild(label, 10);
+            fields->m_p2LayerNodes.push_back(label);
+
+            auto input = TextInput::create(55.f, "...");
+            input->setPosition({layerPos.x + 65.f, layerPos.y});
+            input->setScale(0.8f);
+            input->setCommonFilter(CommonFilter::Int);
+            input->setMaxCharCount(3);
+            input->setString(fmt::format("{}", currentVal));
+            input->setVisible(false);
+            input->setCallback([settingKey, minVal, maxVal](const std::string& text) {
+                if (auto res = numFromString<int>(text)) {
+                    int clamped = std::clamp(res.unwrap(), minVal, maxVal);
+                    Mod::get()->setSettingValue<int64_t>(settingKey, clamped);
+                }
+            });
+            this->m_mainLayer->addChild(input, 10);
+            fields->m_p2LayerNodes.push_back(input);
+        };
+
+        addToggle("Disable Particles", ParticleBoost::disableParticles, {-175.f, 55.f}, menu_selector(MyGameOptionsLayer::onToggleDisable));
+        addToggle("Keep Player Particles", ParticleBoost::keepPlayerParticles, {-175.f, 15.f}, menu_selector(MyGameOptionsLayer::onToggleKeepPlayer));
+        addToggle("Auto-Hide on Lag", ParticleBoost::autoHideLag, {-175.f, -25.f}, menu_selector(MyGameOptionsLayer::onToggleAutoHide));
+        addToggle("setting in pause button", true, {-175.f, -65.f}, nullptr, true);
+        
+        float rightX = winSize.width / 2.f + 100.f;
+        float topY = winSize.height / 2.f + 55.f;
+
+        int sizePct = static_cast<int>(std::round(ParticleBoost::particleSizeScale * 100.f));
+        int lifePct = static_cast<int>(std::round(ParticleBoost::particleLifeScale * 100.f));
+
+        addNumberInput("Amount (%):", ParticleBoost::particlePercentage, 5, 100, {rightX, topY}, "particle-percentage");
+        addNumberInput("Size (%):", sizePct, 10, 150, {rightX, topY - 40.f}, "particle-size");
+        addNumberInput("Lifetime (%):", lifePct, 20, 100, {rightX, topY - 80.f}, "particle-lifetime");
+        addNumberInput("Lag FPS:", ParticleBoost::fpsThreshold, 20, 60, {rightX, topY - 120.f}, "fps-threshold");
+
+        auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+        leftSpr->setScale(0.75f);
+        auto leftBtn = CCMenuItemSpriteExtra::create(leftSpr, this, menu_selector(MyGameOptionsLayer::onPrevPage));
+        leftBtn->setPosition({-215.f, 0.f});
+        leftBtn->setVisible(false);
+        this->m_buttonMenu->addChild(leftBtn);
+        fields->m_leftBtn = leftBtn;
+
+        auto rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+        rightSpr->setFlipX(true);
+        rightSpr->setScale(0.75f);
+        auto rightBtn = CCMenuItemSpriteExtra::create(rightSpr, this, menu_selector(MyGameOptionsLayer::onNextPage));
+        rightBtn->setPosition({215.f, 0.f});
+        this->m_buttonMenu->addChild(rightBtn);
+        fields->m_rightBtn = rightBtn;
     }
 
-    void onOpenModSettings(CCObject*) {
-        auto popup = openSettingsPopup(Mod::get(), false);
-        if (!popup) return;
+    void switchPage(int page) {
+        auto fields = m_fields.self();
+        bool isPage1 = (page == 0);
 
-        if (auto* settingNode = popup->getChildByIDRecursive("pause-button")) {
-            for (auto* child : CCArrayExt<CCNode*>(settingNode->getChildren())) {
-                if (auto* ccMenu = typeinfo_cast<CCMenu*>(child)) {
-                    for (auto* item : CCArrayExt<CCMenuItem*>(ccMenu->getChildren())) {
-                        item->setEnabled(false);
-                        if (auto* rgba = typeinfo_cast<CCRGBAProtocol*>(item)) rgba->setOpacity(100);
-                    }
-                }
-            }
-        }
+        for (auto* n : fields->m_p1LayerNodes) n->setVisible(isPage1);
+        for (auto* n : fields->m_p1MenuItems) n->setVisible(isPage1);
+
+        for (auto* n : fields->m_p2LayerNodes) n->setVisible(!isPage1);
+        for (auto* n : fields->m_p2MenuItems) n->setVisible(!isPage1);
+
+        if (fields->m_leftBtn) fields->m_leftBtn->setVisible(!isPage1);
+        if (fields->m_rightBtn) fields->m_rightBtn->setVisible(isPage1);
+    }
+
+    void onPrevPage(CCObject*) { switchPage(0); }
+    void onNextPage(CCObject*) { switchPage(1); }
+
+    void onToggleDisable(CCObject* sender) {
+        bool newVal = !static_cast<CCMenuItemToggler*>(sender)->isToggled();
+        Mod::get()->setSettingValue<bool>("disable-particles", newVal);
+    }
+
+    void onToggleKeepPlayer(CCObject* sender) {
+        bool newVal = !static_cast<CCMenuItemToggler*>(sender)->isToggled();
+        Mod::get()->setSettingValue<bool>("keep-player-particles", newVal);
+    }
+
+    void onToggleAutoHide(CCObject* sender) {
+        bool newVal = !static_cast<CCMenuItemToggler*>(sender)->isToggled();
+        Mod::get()->setSettingValue<bool>("auto-hide-lag", newVal);
     }
 };
-
