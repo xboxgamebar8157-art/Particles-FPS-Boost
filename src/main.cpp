@@ -1,7 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
-#include <Geode/modify/PauseSettingsLayer.hpp>
+#include <Geode/modify/LevelOptionsLayer.hpp>
 
 using namespace geode::prelude;
 
