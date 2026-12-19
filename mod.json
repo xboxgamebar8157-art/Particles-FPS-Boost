@@ -95,12 +95,6 @@
 				"slider": true,
 				"slider-step": 5
 			}
-		},
-		"pause-button": {
-			"name": "setting in pause button",
-			"description": "Shows the arrow button in pause settings to open mod settings.",
-			"type": "bool",
-			"default": true
 		}
 	}
 }
