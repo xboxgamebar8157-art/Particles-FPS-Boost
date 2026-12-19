@@ -1,7 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
-#include <Geode/modify/OptionsLayer.hpp>
+#include <Geode/modify/MoreOptionsLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -137,27 +137,31 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     }
 };
 
-class $modify(MyOptionsLayer, OptionsLayer) {
-    void customSetup() {
-        OptionsLayer::customSetup();
+class $modify(MyMoreOptionsLayer, MoreOptionsLayer) {
+    bool init() {
+        if (!MoreOptionsLayer::init()) return false;
 
-        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return;
+        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return true;
 
-        auto winSize = CCDirector::get()->getWinSize();
         auto spr = ButtonSprite::create("Particle setting mod", "goldFont.fnt", "GJ_button_01.png", 0.7f);
         spr->setScale(0.65f);
 
         auto btn = CCMenuItemSpriteExtra::create(
             spr,
             this,
-            menu_selector(MyOptionsLayer::onParticleSettings)
+            menu_selector(MyMoreOptionsLayer::onParticleSettings)
         );
 
-        auto menu = CCMenu::create();
-        menu->setID("particle-options-menu"_spr);
-        menu->setPosition({winSize.width / 2.f, 38.f});
-        menu->addChild(btn);
-        this->addChild(menu, 10);
+        int lastPage = this->m_pages->count() - 1;
+        this->addToggle("Particle setting mod", "particle-btn-dummy", "Open mod settings.");
+        if (auto* page = typeinfo_cast<CCLayer*>(this->m_pages->objectAtIndex(lastPage))) {
+            if (auto* menu = page->getChildByType<CCMenu>(0)) {
+                btn->setPosition({0.f, -85.f});
+                menu->addChild(btn);
+            }
+        }
+
+        return true;
     }
 
     void onParticleSettings(CCObject*) {
