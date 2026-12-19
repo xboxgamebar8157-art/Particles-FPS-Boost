@@ -141,7 +141,8 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
             fields->m_p1LayerNodes.push_back(child);
         }
         for (auto* item : CCArrayExt<CCNode*>(this->m_buttonMenu->getChildren())) {
-            if (item->getPositionY() > 85.f) continue;
+            // Chỉ giữ lại duy nhất nút đóng X theo ID chuẩn của Geode, ẩn toàn bộ ô tích còn lại
+            if (item->getID() == "close-button") continue;
             fields->m_p1MenuItems.push_back(item);
         }
 
@@ -219,7 +220,7 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
 
         int sizePct = static_cast<int>(std::round(ParticleBoost::particleSizeScale * 100.f));
         int lifePct = static_cast<int>(std::round(ParticleBoost::particleLifeScale * 100.f));
-        
+
         addNumberInput("Amount (%):", ParticleBoost::particlePercentage, 5, 100, {leftColX, -38.f}, "particle-percentage");
         addNumberInput("Lifetime (%):", lifePct, 20, 100, {rightColX, -38.f}, "particle-lifetime");
 
