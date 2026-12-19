@@ -6,9 +6,9 @@
 	},
 	"id": "xboxgamebar8157.particle_fps_boost",
 	"name": "Particle FPS Boost",
-	"version": "v1.0.1",
+	"version": "v1.0.2",
 	"developer": "XboxGameBar8157",
-	"description": "Customize particle amount, size, or disable particles completely to boost FPS!",
+	"description": "Customize particle count, size, lifetime, and auto-hide on lag.",
 	"tags": [
 		"universal",
 		"performance"
@@ -19,13 +19,19 @@
 	"settings": {
 		"disable-particles": {
 			"name": "Disable Particles",
-			"description": "Completely hide all particles for maximum FPS.",
+			"description": "Hides level particles.",
 			"type": "bool",
 			"default": false
 		},
+		"keep-player-particles": {
+			"name": "Keep Player Particles",
+			"description": "Keeps player trail and jump particles visible.",
+			"type": "bool",
+			"default": true
+		},
 		"particle-percentage": {
 			"name": "Particle Amount (%)",
-			"description": "Percentage of particles to render (lower = higher FPS).",
+			"description": "How many particles to spawn (5% to 100%).",
 			"type": "int",
 			"default": 20,
 			"min": 5,
@@ -37,7 +43,7 @@
 		},
 		"particle-size": {
 			"name": "Particle Size (%)",
-			"description": "Scale the size of each particle (100% = default).",
+			"description": "Change particle size (10% to 150%).",
 			"type": "int",
 			"default": 100,
 			"min": 10,
@@ -46,6 +52,42 @@
 				"slider": true,
 				"slider-step": 5
 			}
+		},
+		"particle-lifetime": {
+			"name": "Particle Lifetime (%)",
+			"description": "How long particles stay on screen (20% to 100%).",
+			"type": "int",
+			"default": 100,
+			"min": 20,
+			"max": 100,
+			"control": {
+				"slider": true,
+				"slider-step": 5
+			}
+		},
+		"auto-hide-lag": {
+			"name": "Auto-Hide on Lag",
+			"description": "Temporarily hides level particles when FPS drops.",
+			"type": "bool",
+			"default": false
+		},
+		"fps-threshold": {
+			"name": "Lag FPS Threshold",
+			"description": "FPS limit to trigger auto-hide (20 to 60 FPS).",
+			"type": "int",
+			"default": 45,
+			"min": 20,
+			"max": 60,
+			"control": {
+				"slider": true,
+				"slider-step": 5
+			}
+		},
+		"pause-button": {
+			"name": "Show Settings in Pause Menu",
+			"description": "Adds a 'Particle setting mod' button in pause options.",
+			"type": "bool",
+			"default": true
 		}
 	}
 }
