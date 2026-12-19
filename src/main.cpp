@@ -120,8 +120,8 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 };
 
 class $modify(MyLevelOptionsLayer, LevelOptionsLayer) {
-    bool init() {
-        if (!LevelOptionsLayer::init()) return false;
+    bool init(GJGameLevel* object) {
+        if (!LevelOptionsLayer::init(object)) return false;
         if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return true;
 
         auto winSize = CCDirector::get()->getWinSize();
