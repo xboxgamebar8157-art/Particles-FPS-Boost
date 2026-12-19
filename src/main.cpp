@@ -1,61 +1,108 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/GeodeUI.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
+#include <Geode/modify/OptionsLayer.hpp>
 
 using namespace geode::prelude;
 
 namespace ParticleBoost {
     bool disableParticles = false;
+    bool keepPlayerParticles = true;
     int particlePercentage = 20;
     float particleSizeScale = 1.0f;
+    float particleLifeScale = 1.0f;
+    bool autoHideLag = false;
+    int fpsThreshold = 45;
+    bool showPauseButton = true;
 
-    void syncSettings() {
+    void updateSettings() {
         auto* mod = Mod::get();
         disableParticles = mod->getSettingValue<bool>("disable-particles");
+        keepPlayerParticles = mod->getSettingValue<bool>("keep-player-particles");
         particlePercentage = static_cast<int>(mod->getSettingValue<int64_t>("particle-percentage"));
         particleSizeScale = std::max(0.05f, mod->getSettingValue<int64_t>("particle-size") / 100.f);
+        particleLifeScale = std::max(0.1f, mod->getSettingValue<int64_t>("particle-lifetime") / 100.f);
+        autoHideLag = mod->getSettingValue<bool>("auto-hide-lag");
+        fpsThreshold = static_cast<int>(mod->getSettingValue<int64_t>("fps-threshold"));
+        showPauseButton = mod->getSettingValue<bool>("pause-button");
+    }
+
+    bool isPlayerParticle(CCNode* node) {
+        CCNode* parent = node->getParent();
+        while (parent) {
+            if (typeinfo_cast<PlayerObject*>(parent)) {
+                return true;
+            }
+            parent = parent->getParent();
+        }
+        return false;
+    }
+
+    void lockPauseSettingInPopup(CCNode* popup) {
+        if (!popup) return;
+        if (auto* settingNode = popup->getChildByIDRecursive("pause-button")) {
+            for (auto* child : CCArrayExt<CCNode*>(settingNode->getChildren())) {
+                if (auto* ccMenu = typeinfo_cast<CCMenu*>(child)) {
+                    for (auto* item : CCArrayExt<CCMenuItem*>(ccMenu->getChildren())) {
+                        item->setEnabled(false);
+                        if (auto* rgba = typeinfo_cast<CCRGBAProtocol*>(item)) {
+                            rgba->setOpacity(100);
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 $execute {
-    ParticleBoost::syncSettings();
+    ParticleBoost::updateSettings();
 
-    listenForSettingChanges<bool>("disable-particles", [](bool value) {
-        ParticleBoost::disableParticles = value;
-    });
-
-    listenForSettingChanges<int64_t>("particle-percentage", [](int64_t value) {
-        ParticleBoost::particlePercentage = static_cast<int>(value);
-    });
-
-    listenForSettingChanges<int64_t>("particle-size", [](int64_t value) {
-        ParticleBoost::particleSizeScale = std::max(0.05f, value / 100.f);
-    });
+    listenForSettingChanges<bool>("disable-particles", [](bool val) { ParticleBoost::disableParticles = val; });
+    listenForSettingChanges<bool>("keep-player-particles", [](bool val) { ParticleBoost::keepPlayerParticles = val; });
+    listenForSettingChanges<int64_t>("particle-percentage", [](int64_t val) { ParticleBoost::particlePercentage = static_cast<int>(val); });
+    listenForSettingChanges<int64_t>("particle-size", [](int64_t val) { ParticleBoost::particleSizeScale = std::max(0.05f, val / 100.f); });
+    listenForSettingChanges<int64_t>("particle-lifetime", [](int64_t val) { ParticleBoost::particleLifeScale = std::max(0.1f, val / 100.f); });
+    listenForSettingChanges<bool>("auto-hide-lag", [](bool val) { ParticleBoost::autoHideLag = val; });
+    listenForSettingChanges<int64_t>("fps-threshold", [](int64_t val) { ParticleBoost::fpsThreshold = static_cast<int>(val); });
+    listenForSettingChanges<bool>("pause-button", [](bool val) { ParticleBoost::showPauseButton = val; });
 }
 
 class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
-        float m_appliedScale = 1.0f;
+        float m_appliedSize = 1.0f;
+        float m_appliedLife = 1.0f;
         bool m_hiddenByMod = false;
+        bool m_checkedPlayer = false;
+        bool m_isPlayer = false;
     };
 
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
-        unsigned int reduced = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
-        if (!CCParticleSystem::initWithTotalParticles(reduced, v)) {
-            return false;
-        }
-
-        if (ParticleBoost::disableParticles) {
-            this->setVisible(false);
-            m_fields->m_hiddenByMod = true;
-        }
-
-        return true;
+        unsigned int count = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
+        return CCParticleSystem::initWithTotalParticles(count, v);
     }
 
     void update(float dt) {
         auto fields = m_fields.self();
 
-        if (ParticleBoost::disableParticles) {
+        if (!fields->m_checkedPlayer && this->getParent()) {
+            fields->m_isPlayer = ParticleBoost::isPlayerParticle(this);
+            fields->m_checkedPlayer = true;
+        }
+
+        if (fields->m_isPlayer && ParticleBoost::keepPlayerParticles) {
+            if (fields->m_hiddenByMod) {
+                this->setVisible(true);
+                fields->m_hiddenByMod = false;
+            }
+            CCParticleSystem::update(dt);
+            return;
+        }
+
+        bool isLagging = ParticleBoost::autoHideLag && (dt > 0.0001f) && ((1.0f / dt) < ParticleBoost::fpsThreshold);
+        bool shouldHide = ParticleBoost::disableParticles || isLagging;
+
+        if (shouldHide) {
             if (this->isVisible()) {
                 this->setVisible(false);
                 fields->m_hiddenByMod = true;
@@ -66,18 +113,55 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             fields->m_hiddenByMod = false;
         }
 
-        float targetScale = ParticleBoost::particleSizeScale;
-        if (fields->m_appliedScale != targetScale && fields->m_appliedScale > 0.001f) {
-            float ratio = targetScale / fields->m_appliedScale;
+        float targetSize = ParticleBoost::particleSizeScale;
+        if (fields->m_appliedSize != targetSize && fields->m_appliedSize > 0.001f) {
+            float ratio = targetSize / fields->m_appliedSize;
             this->m_fStartSize *= ratio;
             this->m_fStartSizeVar *= ratio;
             if (this->m_fEndSize != -1.0f) {
                 this->m_fEndSize *= ratio;
                 this->m_fEndSizeVar *= ratio;
             }
-            fields->m_appliedScale = targetScale;
+            fields->m_appliedSize = targetSize;
+        }
+
+        float targetLife = ParticleBoost::particleLifeScale;
+        if (fields->m_appliedLife != targetLife && fields->m_appliedLife > 0.001f) {
+            float ratio = targetLife / fields->m_appliedLife;
+            this->m_fLife *= ratio;
+            this->m_fLifeVar *= ratio;
+            fields->m_appliedLife = targetLife;
         }
 
         CCParticleSystem::update(dt);
+    }
+};
+
+class $modify(MyOptionsLayer, OptionsLayer) {
+    void customSetup() {
+        OptionsLayer::customSetup();
+
+        if (!ParticleBoost::showPauseButton || !PlayLayer::get()) return;
+
+        auto winSize = CCDirector::get()->getWinSize();
+        auto spr = ButtonSprite::create("Particle setting mod", "goldFont.fnt", "GJ_button_01.png", 0.7f);
+        spr->setScale(0.65f);
+
+        auto btn = CCMenuItemSpriteExtra::create(
+            spr,
+            this,
+            menu_selector(MyOptionsLayer::onParticleSettings)
+        );
+
+        auto menu = CCMenu::create();
+        menu->setID("particle-options-menu"_spr);
+        menu->setPosition({winSize.width / 2.f, 38.f});
+        menu->addChild(btn);
+        this->addChild(menu, 10);
+    }
+
+    void onParticleSettings(CCObject*) {
+        auto popup = openSettingsPopup(Mod::get(), false);
+        ParticleBoost::lockPauseSettingInPopup(popup);
     }
 };
