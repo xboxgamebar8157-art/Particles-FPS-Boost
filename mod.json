@@ -8,7 +8,7 @@
 	"name": "Particle FPS Boost",
 	"version": "v1.0.2",
 	"developer": "XboxGameBar8157",
-	"description": "Customize particle count, size, lifetime, and auto-hide on lag.",
+	"description": "Lets you customize particle count, size, lifetime, and auto-hide on FPS drops.",
 	"tags": [
 		"universal",
 		"performance"
@@ -85,7 +85,7 @@
 		},
 		"pause-button": {
 			"name": "Show Settings in Pause Menu",
-			"description": "Adds a 'Particle setting mod' button in pause options.",
+			"description": "Shows the locked pause setting status inside pause options.",
 			"type": "bool",
 			"default": true
 		}
