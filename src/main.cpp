@@ -141,13 +141,13 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
             fields->m_p1LayerNodes.push_back(child);
         }
         for (auto* item : CCArrayExt<CCNode*>(this->m_buttonMenu->getChildren())) {
-            if (item->getPositionX() < -150.f && item->getPositionY() > 80.f) continue;
+            if (item->getPositionY() > 85.f) continue;
             fields->m_p1MenuItems.push_back(item);
         }
 
         auto title = CCLabelBMFont::create("Particle setting mod", "goldFont.fnt");
-        title->setScale(0.75f);
-        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 102.f});
+        title->setScale(0.72f);
+        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 104.f});
         title->setVisible(false);
         this->m_mainLayer->addChild(title, 10);
         fields->m_p2LayerNodes.push_back(title);
@@ -155,8 +155,8 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
         auto addToggle = [&](const char* name, bool initial, CCPoint menuPos, SEL_MenuHandler callback, bool locked = false) {
             auto offSpr = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
             auto onSpr = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
-            offSpr->setScale(0.68f);
-            onSpr->setScale(0.68f);
+            offSpr->setScale(0.60f);
+            onSpr->setScale(0.60f);
 
             auto toggle = CCMenuItemToggler::create(offSpr, onSpr, this, callback);
             toggle->toggle(initial);
@@ -166,9 +166,9 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
             fields->m_p2MenuItems.push_back(toggle);
 
             auto label = CCLabelBMFont::create(name, "bigFont.fnt");
-            label->setScale(0.38f);
+            label->setScale(0.35f);
             label->setAnchorPoint({0.f, 0.5f});
-            label->setPosition({winSize.width / 2.f + menuPos.x + 20.f, winSize.height / 2.f + menuPos.y});
+            label->setPosition({winSize.width / 2.f + menuPos.x + 18.f, winSize.height / 2.f + menuPos.y});
             label->setVisible(false);
             this->m_mainLayer->addChild(label, 10);
             fields->m_p2LayerNodes.push_back(label);
@@ -181,18 +181,18 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
             }
         };
 
-        auto addNumberInput = [&](const char* name, int currentVal, int minVal, int maxVal, CCPoint layerPos, const char* settingKey) {
+        auto addNumberInput = [&](const char* name, int currentVal, int minVal, int maxVal, CCPoint offsetFromCenter, const char* settingKey) {
             auto label = CCLabelBMFont::create(name, "bigFont.fnt");
-            label->setScale(0.38f);
+            label->setScale(0.35f);
             label->setAnchorPoint({0.f, 0.5f});
-            label->setPosition({layerPos.x - 105.f, layerPos.y});
+            label->setPosition({winSize.width / 2.f + offsetFromCenter.x - 10.f, winSize.height / 2.f + offsetFromCenter.y});
             label->setVisible(false);
             this->m_mainLayer->addChild(label, 10);
             fields->m_p2LayerNodes.push_back(label);
 
-            auto input = TextInput::create(55.f, "...");
-            input->setPosition({layerPos.x + 65.f, layerPos.y});
-            input->setScale(0.8f);
+            auto input = TextInput::create(50.f, "...");
+            input->setPosition({winSize.width / 2.f + offsetFromCenter.x + 125.f, winSize.height / 2.f + offsetFromCenter.y});
+            input->setScale(0.72f);
             input->setCommonFilter(CommonFilter::Int);
             input->setMaxCharCount(3);
             input->setString(fmt::format("{}", currentVal));
@@ -207,21 +207,24 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
             fields->m_p2LayerNodes.push_back(input);
         };
 
-        addToggle("Disable Particles", ParticleBoost::disableParticles, {-175.f, 55.f}, menu_selector(MyGameOptionsLayer::onToggleDisable));
-        addToggle("Keep Player Particles", ParticleBoost::keepPlayerParticles, {-175.f, 15.f}, menu_selector(MyGameOptionsLayer::onToggleKeepPlayer));
-        addToggle("Auto-Hide on Lag", ParticleBoost::autoHideLag, {-175.f, -25.f}, menu_selector(MyGameOptionsLayer::onToggleAutoHide));
-        addToggle("setting in pause button", true, {-175.f, -65.f}, nullptr, true);
-        
-        float rightX = winSize.width / 2.f + 100.f;
-        float topY = winSize.height / 2.f + 55.f;
+        float leftColX = -175.f;
+        float rightColX = 15.f;
+
+        addToggle("Disable Particles", ParticleBoost::disableParticles, {leftColX, 66.f}, menu_selector(MyGameOptionsLayer::onToggleDisable));
+        addToggle("Auto-Hide on Lag", ParticleBoost::autoHideLag, {rightColX, 66.f}, menu_selector(MyGameOptionsLayer::onToggleAutoHide));
+
+        addToggle("Keep Player Particles", ParticleBoost::keepPlayerParticles, {leftColX, 32.f}, menu_selector(MyGameOptionsLayer::onToggleKeepPlayer));
+
+        addToggle("setting in pause button", true, {leftColX, -2.f}, nullptr, true);
 
         int sizePct = static_cast<int>(std::round(ParticleBoost::particleSizeScale * 100.f));
         int lifePct = static_cast<int>(std::round(ParticleBoost::particleLifeScale * 100.f));
+        
+        addNumberInput("Amount (%):", ParticleBoost::particlePercentage, 5, 100, {leftColX, -38.f}, "particle-percentage");
+        addNumberInput("Lifetime (%):", lifePct, 20, 100, {rightColX, -38.f}, "particle-lifetime");
 
-        addNumberInput("Amount (%):", ParticleBoost::particlePercentage, 5, 100, {rightX, topY}, "particle-percentage");
-        addNumberInput("Size (%):", sizePct, 10, 150, {rightX, topY - 40.f}, "particle-size");
-        addNumberInput("Lifetime (%):", lifePct, 20, 100, {rightX, topY - 80.f}, "particle-lifetime");
-        addNumberInput("Lag FPS:", ParticleBoost::fpsThreshold, 20, 60, {rightX, topY - 120.f}, "fps-threshold");
+        addNumberInput("Size (%):", sizePct, 10, 150, {leftColX, -74.f}, "particle-size");
+        addNumberInput("Lag FPS:", ParticleBoost::fpsThreshold, 20, 60, {rightColX, -74.f}, "fps-threshold");
 
         auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         leftSpr->setScale(0.75f);
