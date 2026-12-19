@@ -120,9 +120,9 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 };
 
 class $modify(MyGameOptionsLayer, GameOptionsLayer) {
-    bool init(GJBaseGameLayer* baseGameLayer) {
-        if (!GameOptionsLayer::init(baseGameLayer)) return false;
-        if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return true;
+    void setupOptions() {
+        GameOptionsLayer::setupOptions();
+        if (!ParticleBoost::showPauseButton || !this->m_mainLayer) return;
 
         auto winSize = CCDirector::get()->getWinSize();
         auto arrowSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
@@ -134,8 +134,6 @@ class $modify(MyGameOptionsLayer, GameOptionsLayer) {
         menu->setPosition({winSize.width / 2.f + 215.f, winSize.height / 2.f});
         menu->addChild(btn);
         this->m_mainLayer->addChild(menu, 15);
-
-        return true;
     }
 
     void onOpenModSettings(CCObject*) {
