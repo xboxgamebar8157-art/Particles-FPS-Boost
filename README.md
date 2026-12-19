@@ -9,7 +9,6 @@ A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamical
 - **Keep Player Particles:** Keeps your icon's own particles unaffected while reducing level particles.
 - **Auto-Hide on Lag:** Temporarily hides level particles if your FPS drops below your chosen threshold.
 - **Disable Particles:** Completely hides level particles.
-- **Pause Options Shortcut:** Adds a "Particle setting mod" button in the pause menu options.
 
 ## Compatibility
 Avoid using alongside other particle mods (like Infinity Particles or No Particles toggles in mod menus) to prevent conflicts.
