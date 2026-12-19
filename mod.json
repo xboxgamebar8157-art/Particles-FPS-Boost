@@ -14,7 +14,20 @@
 		"performance"
 	],
 	"links": {
-		"source": "https://github.com/xboxgamebar8157-art/Particles-FPS-Boost"
+		"source": "https://github.com"
+	},
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"incompatibilities": {
+		"maskagd.infinity_particles": {
+			"version": "*",
+			"importance": "conflicting"
+		},
+		"cgytrus.smooth-particles": {
+			"version": "*",
+			"importance": "breaking"
+		}
 	},
 	"settings": {
 		"disable-particles": {
@@ -84,8 +97,8 @@
 			}
 		},
 		"pause-button": {
-			"name": "Show Settings in Pause Menu",
-			"description": "Shows the locked pause setting status inside pause options.",
+			"name": "setting in pause button",
+			"description": "Shows the arrow button in pause settings to open mod settings.",
 			"type": "bool",
 			"default": true
 		}
