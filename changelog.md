@@ -2,7 +2,6 @@
 - Added Keep Player Particles option.
 - Added Particle Lifetime slider (20% - 100%).
 - Added Auto-Hide on Lag with FPS threshold slider.
-- Added "Particle setting mod" button inside pause options (locks its own toggle while opened from pause).
 
 # v1.0.1
 - Added Disable Particles toggle.
