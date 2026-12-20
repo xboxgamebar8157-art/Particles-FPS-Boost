@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 
 using namespace geode::prelude;
 
@@ -11,6 +12,11 @@ namespace ParticleBoost {
     float particleLifeScale = 1.0f;
     bool autoHideLag = false;
     int fpsThreshold = 45;
+
+    // Bộ lọc FPS mượt & giữ trạng thái để chống chập chờn hạt
+    float smoothFPS = 60.0f;
+    float lagHoldTimer = 0.0f;
+    bool isCurrentlyLagHiding = false;
 
     void updateSettings() {
         auto* mod = Mod::get();
@@ -41,9 +47,37 @@ $execute {
     listenForSettingChanges<int64_t>("particle-percentage", [](int64_t val) { ParticleBoost::particlePercentage = static_cast<int>(val); });
     listenForSettingChanges<int64_t>("particle-size", [](int64_t val) { ParticleBoost::particleSizeScale = std::max(0.05f, val / 100.f); });
     listenForSettingChanges<int64_t>("particle-lifetime", [](int64_t val) { ParticleBoost::particleLifeScale = std::max(0.1f, val / 100.f); });
-    listenForSettingChanges<bool>("auto-hide-lag", [](bool val) { ParticleBoost::autoHideLag = val; });
+    listenForSettingChanges<bool>("auto-hide-lag", [](bool val) {
+        ParticleBoost::autoHideLag = val;
+        if (!val) {
+            ParticleBoost::isCurrentlyLagHiding = false;
+            ParticleBoost::lagHoldTimer = 0.0f;
+        }
+    });
     listenForSettingChanges<int64_t>("fps-threshold", [](int64_t val) { ParticleBoost::fpsThreshold = static_cast<int>(val); });
 }
+class $modify(MyBaseGameLayer, GJBaseGameLayer) {
+    void update(float dt) {
+        if (ParticleBoost::autoHideLag && dt > 0.0001f && dt < 0.5f) {
+            float instantFPS = 1.0f / dt;
+            ParticleBoost::smoothFPS = ParticleBoost::smoothFPS * 0.9f + instantFPS * 0.1f;
+
+            if (ParticleBoost::smoothFPS < static_cast<float>(ParticleBoost::fpsThreshold)) {
+                ParticleBoost::isCurrentlyLagHiding = true;
+                ParticleBoost::lagHoldTimer = 1.5f;
+            } else if (ParticleBoost::isCurrentlyLagHiding) {
+                ParticleBoost::lagHoldTimer -= dt;
+                if (ParticleBoost::lagHoldTimer <= 0.0f && ParticleBoost::smoothFPS >= static_cast<float>(ParticleBoost::fpsThreshold + 5)) {
+                    ParticleBoost::isCurrentlyLagHiding = false;
+                }
+            }
+        } else {
+            ParticleBoost::isCurrentlyLagHiding = false;
+        }
+
+        GJBaseGameLayer::update(dt);
+    }
+};
 
 class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
@@ -76,8 +110,7 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             return;
         }
 
-        bool isLagging = ParticleBoost::autoHideLag && (dt > 0.0001f) && ((1.0f / dt) < ParticleBoost::fpsThreshold);
-        bool shouldHide = ParticleBoost::disableParticles || isLagging;
+        bool shouldHide = ParticleBoost::disableParticles || ParticleBoost::isCurrentlyLagHiding;
 
         if (shouldHide) {
             if (this->isVisible()) {
