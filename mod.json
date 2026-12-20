@@ -6,9 +6,9 @@
 	},
 	"id": "xboxgamebar8157.particle_fps_boost",
 	"name": "Particle FPS Boost",
-	"version": "v1.0.3",
+	"version": "v1.0.4",
 	"developer": "XboxGameBar8157",
-	"description": "Control particle count, size, lifetime, glow, global cap, and smooth auto-hide on lag.",
+	"description": "Control particle count, size, lifetime, opacity, glow, global cap, and live particle counter.",
 	"tags": [
 		"universal",
 		"performance"
@@ -30,6 +30,18 @@
 		"disable-particles": {
 			"name": "Disable Particles",
 			"description": "Hides level particles.",
+			"type": "bool",
+			"default": false
+		},
+		"disable-in-editor": {
+			"name": "Disable in Level Editor",
+			"description": "Temporarily disables mod optimizations while building in the Level Editor.",
+			"type": "bool",
+			"default": true
+		},
+		"show-particle-count": {
+			"name": "Show Particle Count",
+			"description": "Displays the live active particle counter in the top-left corner during gameplay.",
 			"type": "bool",
 			"default": false
 		},
@@ -101,6 +113,20 @@
 			"type": "int",
 			"default": 100,
 			"min": 20,
+			"max": 100,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\"",
+			"control": {
+				"slider": true,
+				"slider-step": 5
+			}
+		},
+		"particle-opacity": {
+			"name": "Particle Opacity (%)",
+			"description": "Adjusts transparency of level particles for better visibility (10% to 100%).",
+			"type": "int",
+			"default": 100,
+			"min": 10,
 			"max": 100,
 			"enable-if": "!disable-particles",
 			"enable-if-description": "Must disable \"Disable Particles\"",
