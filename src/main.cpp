@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <string_view>
 
 using namespace geode::prelude;
 
@@ -41,16 +42,33 @@ namespace ParticleBoost {
         Interactive
     };
 
-    ParticleOwner detectOwner(CCNode* node) {
-        CCNode* parent = node->getParent();
-        while (parent) {
-            if (typeinfo_cast<PlayerObject*>(parent)) return ParticleOwner::Player;
-            if (typeinfo_cast<RingObject*>(parent) || typeinfo_cast<EffectGameObject*>(parent)) {
-                return ParticleOwner::Interactive;
-            }
-            parent = parent->getParent();
+    ParticleOwner classifyByPlist(std::string_view plist) {
+        if (plist.find("ring") != std::string_view::npos ||
+            plist.find("portal") != std::string_view::npos ||
+            plist.find("pad") != std::string_view::npos ||
+            plist.find("burst") != std::string_view::npos) {
+            return ParticleOwner::Interactive;
+        }
+        if (plist.find("drag") != std::string_view::npos ||
+            plist.find("ship") != std::string_view::npos ||
+            plist.find("ufo") != std::string_view::npos ||
+            plist.find("robot") != std::string_view::npos ||
+            plist.find("spider") != std::string_view::npos ||
+            plist.find("swing") != std::string_view::npos ||
+            plist.find("dash") != std::string_view::npos ||
+            plist.find("land") != std::string_view::npos) {
+            return ParticleOwner::Player;
         }
         return ParticleOwner::Level;
+    }
+
+    bool isAttachedToPlayer(CCNode* node) {
+        CCNode* parent = node->getParent();
+        while (parent) {
+            if (typeinfo_cast<PlayerObject*>(parent)) return true;
+            parent = parent->getParent();
+        }
+        return false;
     }
 }
 
@@ -104,9 +122,16 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         float m_appliedSize = 1.0f;
         float m_appliedLife = 1.0f;
         bool m_hiddenByMod = false;
-        bool m_checkedOwner = false;
+        bool m_checkedParent = false;
         ParticleBoost::ParticleOwner m_owner = ParticleBoost::ParticleOwner::Level;
     };
+
+    bool initWithFile(const char* plistFile, bool v) {
+        if (plistFile) {
+            m_fields->m_owner = ParticleBoost::classifyByPlist(plistFile);
+        }
+        return CCParticleSystem::initWithFile(plistFile, v);
+    }
 
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
         unsigned int count = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
@@ -116,9 +141,11 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     void update(float dt) {
         auto fields = m_fields.self();
 
-        if (!fields->m_checkedOwner && this->getParent()) {
-            fields->m_owner = ParticleBoost::detectOwner(this);
-            fields->m_checkedOwner = true;
+        if (!fields->m_checkedParent && this->getParent()) {
+            if (fields->m_owner == ParticleBoost::ParticleOwner::Level && ParticleBoost::isAttachedToPlayer(this)) {
+                fields->m_owner = ParticleBoost::ParticleOwner::Player;
+            }
+            fields->m_checkedParent = true;
         }
 
         bool isProtected = (fields->m_owner == ParticleBoost::ParticleOwner::Player && ParticleBoost::keepPlayerParticles) ||
