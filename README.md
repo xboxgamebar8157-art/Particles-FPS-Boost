@@ -1,6 +1,6 @@
 # Particle FPS Boost
 
-A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamically scale down particle counts to reduce particle!
+A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you customize particle rendering to reduce lag in effect-heavy levels.
 
 ## Features
 - **Particle Amount:** Scale down spawned particles from 5% to 100% (20% by default).
@@ -14,13 +14,10 @@ A lightweight **Geode** mod for **Geometry Dash 2.2081** that lets you dynamical
 - **Disable Particles:** Completely hides level particles.
 
 ## Compatibility
-Avoid using alongside other particle mods (like Infinity Particles or No Particles toggles in mod menus) to prevent conflicts.
-
-## Note
-Don't use this at the same time as other particle mods (like Infinity Particles or Smooth Particles) to prevent conflicts.
+Avoid using this alongside other particle-modifying mods (such as *Infinity Particles*, *Smooth Particles*, or *No Particles* toggles in mod menus) to prevent conflicts.
 
 ## Installation
-1. Download the `.geode` file from **Releases** or the **GitHub Actions** build artifacts.
+1. Download the `.geode` file from **Releases** (or the **GitHub Actions** build artifacts).
 2. Launch **Geometry Dash** with [Geode](https://geode-sdk.org) installed.
-3. Tap the orange **Geode** button > go to **Installed** > import/install the `.geode` file from your local storage.
-4. Restart the game, then open the mod's settings gear to adjust your preferred particle percentage.
+3. Open the **Geode** menu > go to **Installed** > import/install the `.geode` file from your local storage.
+4. Restart the game, then tap the mod's settings icon to customize your particle preferences.
