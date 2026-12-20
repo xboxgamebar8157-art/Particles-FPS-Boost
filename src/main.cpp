@@ -1,18 +1,23 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <string_view>
 
 using namespace geode::prelude;
 
 namespace ParticleBoost {
     bool disableParticles = false;
+    bool disableInEditor = true;
     bool keepPlayerParticles = true;
     bool keepInteractiveParticles = true;
     bool disableParticleGlow = false;
+    bool showParticleCount = false;
+
     int particlePercentage = 20;
     float particleSizeScale = 1.0f;
     float particleLifeScale = 1.0f;
+    float particleOpacityScale = 1.0f;
     int maxGlobalParticles = 1000;
     bool autoHideLag = false;
     int fpsThreshold = 45;
@@ -25,12 +30,16 @@ namespace ParticleBoost {
     void updateSettings() {
         auto* mod = Mod::get();
         disableParticles = mod->getSettingValue<bool>("disable-particles");
+        disableInEditor = mod->getSettingValue<bool>("disable-in-editor");
         keepPlayerParticles = mod->getSettingValue<bool>("keep-player-particles");
         keepInteractiveParticles = mod->getSettingValue<bool>("keep-interactive-particles");
         disableParticleGlow = mod->getSettingValue<bool>("disable-particle-glow");
+        showParticleCount = mod->getSettingValue<bool>("show-particle-count");
+
         particlePercentage = static_cast<int>(mod->getSettingValue<int64_t>("particle-percentage"));
         particleSizeScale = std::max(0.05f, mod->getSettingValue<int64_t>("particle-size") / 100.f);
         particleLifeScale = std::max(0.1f, mod->getSettingValue<int64_t>("particle-lifetime") / 100.f);
+        particleOpacityScale = std::clamp(mod->getSettingValue<int64_t>("particle-opacity") / 100.f, 0.05f, 1.0f);
         maxGlobalParticles = static_cast<int>(mod->getSettingValue<int64_t>("max-global-particles"));
         autoHideLag = mod->getSettingValue<bool>("auto-hide-lag");
         fpsThreshold = static_cast<int>(mod->getSettingValue<int64_t>("fps-threshold"));
@@ -70,18 +79,26 @@ namespace ParticleBoost {
         }
         return false;
     }
+
+    bool isEditorActive() {
+        return disableInEditor && (LevelEditorLayer::get() != nullptr);
+    }
 }
 
 $execute {
     ParticleBoost::updateSettings();
 
     listenForSettingChanges<bool>("disable-particles", [](bool val) { ParticleBoost::disableParticles = val; });
+    listenForSettingChanges<bool>("disable-in-editor", [](bool val) { ParticleBoost::disableInEditor = val; });
     listenForSettingChanges<bool>("keep-player-particles", [](bool val) { ParticleBoost::keepPlayerParticles = val; });
     listenForSettingChanges<bool>("keep-interactive-particles", [](bool val) { ParticleBoost::keepInteractiveParticles = val; });
     listenForSettingChanges<bool>("disable-particle-glow", [](bool val) { ParticleBoost::disableParticleGlow = val; });
+    listenForSettingChanges<bool>("show-particle-count", [](bool val) { ParticleBoost::showParticleCount = val; });
+
     listenForSettingChanges<int64_t>("particle-percentage", [](int64_t val) { ParticleBoost::particlePercentage = static_cast<int>(val); });
     listenForSettingChanges<int64_t>("particle-size", [](int64_t val) { ParticleBoost::particleSizeScale = std::max(0.05f, val / 100.f); });
     listenForSettingChanges<int64_t>("particle-lifetime", [](int64_t val) { ParticleBoost::particleLifeScale = std::max(0.1f, val / 100.f); });
+    listenForSettingChanges<int64_t>("particle-opacity", [](int64_t val) { ParticleBoost::particleOpacityScale = std::clamp(val / 100.f, 0.05f, 1.0f); });
     listenForSettingChanges<int64_t>("max-global-particles", [](int64_t val) { ParticleBoost::maxGlobalParticles = static_cast<int>(val); });
     listenForSettingChanges<bool>("auto-hide-lag", [](bool val) {
         ParticleBoost::autoHideLag = val;
@@ -96,7 +113,7 @@ class $modify(MyBaseGameLayer, GJBaseGameLayer) {
     void update(float dt) {
         ParticleBoost::activeParticlesThisFrame = 0;
 
-        if (ParticleBoost::autoHideLag && dt > 0.0001f && dt < 0.5f) {
+        if (!ParticleBoost::isEditorActive() && ParticleBoost::autoHideLag && dt > 0.0001f && dt < 0.5f) {
             float instantFPS = 1.0f / dt;
             ParticleBoost::smoothFPS = ParticleBoost::smoothFPS * 0.9f + instantFPS * 0.1f;
 
@@ -117,6 +134,60 @@ class $modify(MyBaseGameLayer, GJBaseGameLayer) {
     }
 };
 
+class $modify(MyPlayLayer, PlayLayer) {
+    struct Fields {
+        CCLabelBMFont* m_countLabel = nullptr;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+
+        auto winSize = CCDirector::get()->getWinSize();
+        auto label = CCLabelBMFont::create("Particles: 0", "chatFont.fnt");
+        label->setScale(0.55f);
+        label->setAnchorPoint({0.f, 1.f});
+        label->setPosition({8.f, winSize.height - 8.f});
+        label->setOpacity(170);
+        label->setVisible(ParticleBoost::showParticleCount);
+        label->setID("particle-count-label"_spr);
+        this->addChild(label, 100);
+        m_fields->m_countLabel = label;
+
+        return true;
+    }
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
+        auto label = m_fields->m_countLabel;
+        if (!label) return;
+
+        if (!ParticleBoost::showParticleCount) {
+            if (label->isVisible()) label->setVisible(false);
+            return;
+        }
+
+        if (!label->isVisible()) label->setVisible(true);
+
+        unsigned int count = ParticleBoost::activeParticlesThisFrame;
+        int maxCap = ParticleBoost::maxGlobalParticles;
+
+        if (ParticleBoost::disableParticles) {
+            label->setString(fmt::format("Particles: {} (Disabled)", count).c_str());
+            label->setColor({255, 100, 100});
+        } else {
+            label->setString(fmt::format("Particles: {} / {}", count, maxCap).c_str());
+            if (ParticleBoost::isCurrentlyLagHiding || count >= static_cast<unsigned int>(maxCap)) {
+                label->setColor({255, 90, 90});   // Đỏ: Chạm trần hoặc đang Auto-Hide
+            } else if (count >= static_cast<unsigned int>(maxCap * 0.8f)) {
+                label->setColor({255, 220, 80});  // Vàng: Sắp chạm trần (>80%)
+            } else {
+                label->setColor({255, 255, 255}); // Trắng: Ổn định
+            }
+        }
+    }
+};
+
 class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
         float m_appliedSize = 1.0f;
@@ -134,12 +205,24 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     }
 
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
+        if (ParticleBoost::isEditorActive()) {
+            return CCParticleSystem::initWithTotalParticles(numberOfParticles, v);
+        }
         unsigned int count = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
         return CCParticleSystem::initWithTotalParticles(count, v);
     }
 
     void update(float dt) {
         auto fields = m_fields.self();
+
+        if (ParticleBoost::isEditorActive()) {
+            if (fields->m_hiddenByMod) {
+                this->setVisible(true);
+                fields->m_hiddenByMod = false;
+            }
+            CCParticleSystem::update(dt);
+            return;
+        }
 
         if (!fields->m_checkedParent && this->getParent()) {
             if (fields->m_owner == ParticleBoost::ParticleOwner::Level && ParticleBoost::isAttachedToPlayer(this)) {
@@ -184,6 +267,11 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             if (blend.src == GL_ONE && blend.dst == GL_ONE) {
                 this->setBlendFunc({GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA});
             }
+        }
+
+        GLubyte targetOpacity = static_cast<GLubyte>(std::round(ParticleBoost::particleOpacityScale * 255.f));
+        if (this->getOpacity() != targetOpacity) {
+            this->setOpacity(targetOpacity);
         }
 
         float targetSize = ParticleBoost::particleSizeScale;
