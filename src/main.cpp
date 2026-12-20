@@ -109,6 +109,7 @@ $execute {
     });
     listenForSettingChanges<int64_t>("fps-threshold", [](int64_t val) { ParticleBoost::fpsThreshold = static_cast<int>(val); });
 }
+
 class $modify(MyBaseGameLayer, GJBaseGameLayer) {
     void update(float dt) {
         ParticleBoost::activeParticlesThisFrame = 0;
@@ -178,11 +179,11 @@ class $modify(MyPlayLayer, PlayLayer) {
         } else {
             label->setString(fmt::format("Particles: {} / {}", count, maxCap).c_str());
             if (ParticleBoost::isCurrentlyLagHiding || count >= static_cast<unsigned int>(maxCap)) {
-                label->setColor({255, 90, 90});   // Đỏ: Chạm trần hoặc đang Auto-Hide
+                label->setColor({255, 90, 90});
             } else if (count >= static_cast<unsigned int>(maxCap * 0.8f)) {
-                label->setColor({255, 220, 80});  // Vàng: Sắp chạm trần (>80%)
+                label->setColor({255, 220, 80});
             } else {
-                label->setColor({255, 255, 255}); // Trắng: Ổn định
+                label->setColor({255, 255, 255});
             }
         }
     }
@@ -192,6 +193,7 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
         float m_appliedSize = 1.0f;
         float m_appliedLife = 1.0f;
+        float m_appliedOpacity = 1.0f;
         bool m_hiddenByMod = false;
         bool m_checkedParent = false;
         ParticleBoost::ParticleOwner m_owner = ParticleBoost::ParticleOwner::Level;
@@ -269,9 +271,14 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             }
         }
 
-        GLubyte targetOpacity = static_cast<GLubyte>(std::round(ParticleBoost::particleOpacityScale * 255.f));
-        if (this->getOpacity() != targetOpacity) {
-            this->setOpacity(targetOpacity);
+        float targetOpacity = ParticleBoost::particleOpacityScale;
+        if (fields->m_appliedOpacity != targetOpacity && fields->m_appliedOpacity > 0.001f) {
+            float ratio = targetOpacity / fields->m_appliedOpacity;
+            this->m_tStartColor.a *= ratio;
+            this->m_tStartColorVar.a *= ratio;
+            this->m_tEndColor.a *= ratio;
+            this->m_tEndColorVar.a *= ratio;
+            fields->m_appliedOpacity = targetOpacity;
         }
 
         float targetSize = ParticleBoost::particleSizeScale;
