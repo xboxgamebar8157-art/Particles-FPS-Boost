@@ -6,18 +6,15 @@
 	},
 	"id": "xboxgamebar8157.particle_fps_boost",
 	"name": "Particle FPS Boost",
-	"version": "v1.0.2",
+	"version": "v1.0.3",
 	"developer": "XboxGameBar8157",
-	"description": "Lets you customize particle count, size, lifetime, and auto-hide on FPS drops.",
+	"description": "Control particle count, size, lifetime, glow, global cap, and smooth auto-hide on lag.",
 	"tags": [
 		"universal",
 		"performance"
 	],
 	"links": {
-		"source": "https://github.com/xboxgamebar8157-art/Particles-FPS-Boost"
-	},
-	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
+		"source": "https://github.com"
 	},
 	"incompatibilities": {
 		"maskagd.infinity_particles": {
@@ -42,16 +39,46 @@
 			"type": "bool",
 			"default": true
 		},
+		"keep-interactive-particles": {
+			"name": "Keep Orb & Portal Particles",
+			"description": "Keeps particles from orbs, pads, and portals visible.",
+			"type": "bool",
+			"default": true
+		},
+		"disable-particle-glow": {
+			"name": "Disable Particle Glow",
+			"description": "Switches particles from additive glow blending to normal blending to save GPU.",
+			"type": "bool",
+			"default": false,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\""
+		},
 		"particle-percentage": {
 			"name": "Particle Amount (%)",
-			"description": "How many particles to spawn (5% to 100%).",
+			"description": "How many particles to spawn per emitter (5% to 100%).",
 			"type": "int",
 			"default": 20,
 			"min": 5,
 			"max": 100,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\"",
 			"control": {
 				"slider": true,
 				"slider-step": 1
+			}
+		},
+		"max-global-particles": {
+			"name": "Max Global Particles",
+			"description": "Maximum total level particles allowed on screen at once (100 to 2000).",
+			"type": "int",
+			"default": 1000,
+			"min": 100,
+			"max": 2000,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\"",
+			"control": {
+				"slider": true,
+				"slider-step": 50
 			}
 		},
 		"particle-size": {
@@ -61,6 +88,8 @@
 			"default": 100,
 			"min": 10,
 			"max": 150,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\"",
 			"control": {
 				"slider": true,
 				"slider-step": 5
@@ -73,6 +102,8 @@
 			"default": 100,
 			"min": 20,
 			"max": 100,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\"",
 			"control": {
 				"slider": true,
 				"slider-step": 5
@@ -80,9 +111,11 @@
 		},
 		"auto-hide-lag": {
 			"name": "Auto-Hide on Lag",
-			"description": "Temporarily hides level particles when FPS drops.",
+			"description": "Smoothly hides level particles when FPS drops below threshold.",
 			"type": "bool",
-			"default": false
+			"default": false,
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\""
 		},
 		"fps-threshold": {
 			"name": "Lag FPS Threshold",
@@ -91,6 +124,8 @@
 			"default": 45,
 			"min": 20,
 			"max": 60,
+			"enable-if": "!disable-particles && auto-hide-lag",
+			"enable-if-description": "Must enable \"Auto-Hide on Lag\"",
 			"control": {
 				"slider": true,
 				"slider-step": 5
