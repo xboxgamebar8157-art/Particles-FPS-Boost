@@ -40,7 +40,7 @@
 			"default": true
 		},
 		"keep-interactive-particles": {
-			"name": "Keep Orb & Portal Particles",
+			"name": "Keep Orb, Pad and Portal Particles",
 			"description": "Keeps particles from orbs, pads, and portals visible.",
 			"type": "bool",
 			"default": true
