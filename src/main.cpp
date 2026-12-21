@@ -146,9 +146,9 @@ class $modify(MyPlayLayer, PlayLayer) {
         auto winSize = CCDirector::get()->getWinSize();
         auto label = CCLabelBMFont::create("Particles: 0", "chatFont.fnt");
         label->setScale(0.55f);
-        label->setAnchorPoint({0.f, 1.f});
-        label->setPosition({8.f, winSize.height - 8.f});
-        label->setOpacity(170);
+        label->setAnchorPoint({1.f, 1.f});
+        label->setPosition({winSize.width - 42.f, winSize.height - 8.f});
+        label->setOpacity(185);
         label->setVisible(ParticleBoost::showParticleCount);
         label->setID("particle-count-label"_spr);
         this->addChild(label, 100);
@@ -274,10 +274,26 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         float targetOpacity = ParticleBoost::particleOpacityScale;
         if (fields->m_appliedOpacity != targetOpacity && fields->m_appliedOpacity > 0.001f) {
             float ratio = targetOpacity / fields->m_appliedOpacity;
+            this->m_tStartColor.r *= ratio;
+            this->m_tStartColor.g *= ratio;
+            this->m_tStartColor.b *= ratio;
             this->m_tStartColor.a *= ratio;
+
+            this->m_tStartColorVar.r *= ratio;
+            this->m_tStartColorVar.g *= ratio;
+            this->m_tStartColorVar.b *= ratio;
             this->m_tStartColorVar.a *= ratio;
+
+            this->m_tEndColor.r *= ratio;
+            this->m_tEndColor.g *= ratio;
+            this->m_tEndColor.b *= ratio;
             this->m_tEndColor.a *= ratio;
+
+            this->m_tEndColorVar.r *= ratio;
+            this->m_tEndColorVar.g *= ratio;
+            this->m_tEndColorVar.b *= ratio;
             this->m_tEndColorVar.a *= ratio;
+
             fields->m_appliedOpacity = targetOpacity;
         }
 
@@ -300,6 +316,11 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             this->m_fLifeVar *= ratio;
             fields->m_appliedLife = targetLife;
         }
+
+        CCParticleSystem::update(dt);
+    }
+};
+
 
         CCParticleSystem::update(dt);
     }
