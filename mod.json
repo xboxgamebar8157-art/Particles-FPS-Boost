@@ -44,6 +44,8 @@
 			"description": "Displays the live active particle counter in the top-left corner during gameplay.",
 			"type": "bool",
 			"default": false
+			"enable-if": "!disable-particles",
+			"enable-if-description": "Must disable \"Disable Particles\""
 		},
 		"keep-player-particles": {
 			"name": "Keep Player Particles",
