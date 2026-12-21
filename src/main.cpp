@@ -320,8 +320,3 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         CCParticleSystem::update(dt);
     }
 };
-
-
-        CCParticleSystem::update(dt);
-    }
-};
