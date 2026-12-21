@@ -149,7 +149,7 @@ class $modify(MyPlayLayer, PlayLayer) {
         label->setAnchorPoint({1.f, 1.f});
         label->setPosition({winSize.width - 42.f, winSize.height - 8.f});
         label->setOpacity(185);
-        label->setVisible(ParticleBoost::showParticleCount);
+        label->setVisible(ParticleBoost::showParticleCount && !ParticleBoost::disableParticles);
         label->setID("particle-count-label"_spr);
         this->addChild(label, 100);
         m_fields->m_countLabel = label;
@@ -163,7 +163,7 @@ class $modify(MyPlayLayer, PlayLayer) {
         auto label = m_fields->m_countLabel;
         if (!label) return;
 
-        if (!ParticleBoost::showParticleCount) {
+        if (!ParticleBoost::showParticleCount || ParticleBoost::disableParticles) {
             if (label->isVisible()) label->setVisible(false);
             return;
         }
@@ -173,18 +173,13 @@ class $modify(MyPlayLayer, PlayLayer) {
         unsigned int count = ParticleBoost::activeParticlesThisFrame;
         int maxCap = ParticleBoost::maxGlobalParticles;
 
-        if (ParticleBoost::disableParticles) {
-            label->setString(fmt::format("Particles: {} (Disabled)", count).c_str());
-            label->setColor({255, 100, 100});
+        label->setString(fmt::format("Particles: {} / {}", count, maxCap).c_str());
+        if (ParticleBoost::isCurrentlyLagHiding || count >= static_cast<unsigned int>(maxCap)) {
+            label->setColor({255, 90, 90});
+        } else if (count >= static_cast<unsigned int>(maxCap * 0.8f)) {
+            label->setColor({255, 220, 80});
         } else {
-            label->setString(fmt::format("Particles: {} / {}", count, maxCap).c_str());
-            if (ParticleBoost::isCurrentlyLagHiding || count >= static_cast<unsigned int>(maxCap)) {
-                label->setColor({255, 90, 90});
-            } else if (count >= static_cast<unsigned int>(maxCap * 0.8f)) {
-                label->setColor({255, 220, 80});
-            } else {
-                label->setColor({255, 255, 255});
-            }
+            label->setColor({255, 255, 255});
         }
     }
 };
@@ -193,7 +188,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
         float m_appliedSize = 1.0f;
         float m_appliedLife = 1.0f;
-        float m_appliedOpacity = 1.0f;
         bool m_hiddenByMod = false;
         bool m_checkedParent = false;
         ParticleBoost::ParticleOwner m_owner = ParticleBoost::ParticleOwner::Level;
@@ -271,32 +265,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             }
         }
 
-        float targetOpacity = ParticleBoost::particleOpacityScale;
-        if (fields->m_appliedOpacity != targetOpacity && fields->m_appliedOpacity > 0.001f) {
-            float ratio = targetOpacity / fields->m_appliedOpacity;
-            this->m_tStartColor.r *= ratio;
-            this->m_tStartColor.g *= ratio;
-            this->m_tStartColor.b *= ratio;
-            this->m_tStartColor.a *= ratio;
-
-            this->m_tStartColorVar.r *= ratio;
-            this->m_tStartColorVar.g *= ratio;
-            this->m_tStartColorVar.b *= ratio;
-            this->m_tStartColorVar.a *= ratio;
-
-            this->m_tEndColor.r *= ratio;
-            this->m_tEndColor.g *= ratio;
-            this->m_tEndColor.b *= ratio;
-            this->m_tEndColor.a *= ratio;
-
-            this->m_tEndColorVar.r *= ratio;
-            this->m_tEndColorVar.g *= ratio;
-            this->m_tEndColorVar.b *= ratio;
-            this->m_tEndColorVar.a *= ratio;
-
-            fields->m_appliedOpacity = targetOpacity;
-        }
-
         float targetSize = ParticleBoost::particleSizeScale;
         if (fields->m_appliedSize != targetSize && fields->m_appliedSize > 0.001f) {
             float ratio = targetSize / fields->m_appliedSize;
@@ -318,5 +286,16 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         }
 
         CCParticleSystem::update(dt);
+
+        float opacityScale = ParticleBoost::particleOpacityScale;
+        if (opacityScale < 0.999f && this->m_pParticles) {
+            unsigned int count = this->m_uParticleCount;
+            for (unsigned int i = 0; i < count; ++i) {
+                this->m_pParticles[i].color.r *= opacityScale;
+                this->m_pParticles[i].color.g *= opacityScale;
+                this->m_pParticles[i].color.b *= opacityScale;
+                this->m_pParticles[i].color.a *= opacityScale;
+            }
+        }
     }
 };
