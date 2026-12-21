@@ -193,6 +193,19 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         ParticleBoost::ParticleOwner m_owner = ParticleBoost::ParticleOwner::Level;
     };
 
+    void applyOpacityToParticles() {
+        float opacityScale = ParticleBoost::particleOpacityScale;
+        if (opacityScale < 0.999f && this->m_pParticles) {
+            unsigned int count = this->m_uParticleCount;
+            for (unsigned int i = 0; i < count; ++i) {
+                this->m_pParticles[i].color.r *= opacityScale;
+                this->m_pParticles[i].color.g *= opacityScale;
+                this->m_pParticles[i].color.b *= opacityScale;
+                this->m_pParticles[i].color.a *= opacityScale;
+            }
+        }
+    }
+
     bool initWithFile(const char* plistFile, bool v) {
         if (plistFile) {
             m_fields->m_owner = ParticleBoost::classifyByPlist(plistFile);
@@ -239,6 +252,9 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             }
             ParticleBoost::activeParticlesThisFrame += currentCount;
             CCParticleSystem::update(dt);
+            if (fields->m_owner != ParticleBoost::ParticleOwner::Player) {
+                this->applyOpacityToParticles();
+            }
             return;
         }
 
@@ -286,16 +302,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         }
 
         CCParticleSystem::update(dt);
-
-        float opacityScale = ParticleBoost::particleOpacityScale;
-        if (opacityScale < 0.999f && this->m_pParticles) {
-            unsigned int count = this->m_uParticleCount;
-            for (unsigned int i = 0; i < count; ++i) {
-                this->m_pParticles[i].color.r *= opacityScale;
-                this->m_pParticles[i].color.g *= opacityScale;
-                this->m_pParticles[i].color.b *= opacityScale;
-                this->m_pParticles[i].color.a *= opacityScale;
-            }
-        }
+        this->applyOpacityToParticles();
     }
 };
