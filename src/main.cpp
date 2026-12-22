@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <string_view>
@@ -109,7 +110,6 @@ $execute {
     });
     listenForSettingChanges<int64_t>("fps-threshold", [](int64_t val) { ParticleBoost::fpsThreshold = static_cast<int>(val); });
 }
-
 class $modify(MyBaseGameLayer, GJBaseGameLayer) {
     void update(float dt) {
         ParticleBoost::activeParticlesThisFrame = 0;
@@ -184,6 +184,25 @@ class $modify(MyPlayLayer, PlayLayer) {
     }
 };
 
+class $modify(MyParticleSystemQuad, CCParticleSystemQuad) {
+    void updateQuadWithParticle(tCCParticle* particle, const CCPoint& newPosition) {
+        float opacityScale = ParticleBoost::particleOpacityScale;
+        if (opacityScale < 0.999f && particle && GJBaseGameLayer::get() && !ParticleBoost::isEditorActive()) {
+            if (!ParticleBoost::isAttachedToPlayer(this)) {
+                ccColor4F origColor = particle->color;
+                particle->color.r *= opacityScale;
+                particle->color.g *= opacityScale;
+                particle->color.b *= opacityScale;
+                particle->color.a *= opacityScale;
+                CCParticleSystemQuad::updateQuadWithParticle(particle, newPosition);
+                particle->color = origColor;
+                return;
+            }
+        }
+        CCParticleSystemQuad::updateQuadWithParticle(particle, newPosition);
+    }
+};
+
 class $modify(MyParticleSystem, CCParticleSystem) {
     struct Fields {
         float m_appliedSize = 1.0f;
@@ -193,19 +212,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         ParticleBoost::ParticleOwner m_owner = ParticleBoost::ParticleOwner::Level;
     };
 
-    void applyOpacityToParticles() {
-        float opacityScale = ParticleBoost::particleOpacityScale;
-        if (opacityScale < 0.999f && this->m_pParticles) {
-            unsigned int count = this->m_uParticleCount;
-            for (unsigned int i = 0; i < count; ++i) {
-                this->m_pParticles[i].color.r *= opacityScale;
-                this->m_pParticles[i].color.g *= opacityScale;
-                this->m_pParticles[i].color.b *= opacityScale;
-                this->m_pParticles[i].color.a *= opacityScale;
-            }
-        }
-    }
-
     bool initWithFile(const char* plistFile, bool v) {
         if (plistFile) {
             m_fields->m_owner = ParticleBoost::classifyByPlist(plistFile);
@@ -214,7 +220,7 @@ class $modify(MyParticleSystem, CCParticleSystem) {
     }
 
     bool initWithTotalParticles(unsigned int numberOfParticles, bool v) {
-        if (ParticleBoost::isEditorActive()) {
+        if (ParticleBoost::isEditorActive() || !GJBaseGameLayer::get()) {
             return CCParticleSystem::initWithTotalParticles(numberOfParticles, v);
         }
         unsigned int count = std::max(1u, (numberOfParticles * static_cast<unsigned int>(ParticleBoost::particlePercentage)) / 100u);
@@ -223,8 +229,9 @@ class $modify(MyParticleSystem, CCParticleSystem) {
 
     void update(float dt) {
         auto fields = m_fields.self();
+        bool inGameplay = (GJBaseGameLayer::get() != nullptr);
 
-        if (ParticleBoost::isEditorActive()) {
+        if (ParticleBoost::isEditorActive() || !inGameplay) {
             if (fields->m_hiddenByMod) {
                 this->setVisible(true);
                 fields->m_hiddenByMod = false;
@@ -252,9 +259,6 @@ class $modify(MyParticleSystem, CCParticleSystem) {
             }
             ParticleBoost::activeParticlesThisFrame += currentCount;
             CCParticleSystem::update(dt);
-            if (fields->m_owner != ParticleBoost::ParticleOwner::Player) {
-                this->applyOpacityToParticles();
-            }
             return;
         }
 
@@ -302,6 +306,5 @@ class $modify(MyParticleSystem, CCParticleSystem) {
         }
 
         CCParticleSystem::update(dt);
-        this->applyOpacityToParticles();
     }
 };
